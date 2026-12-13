@@ -1,0 +1,3 @@
+# Optional offline official-checklist PDF extraction only.
+# The default pipeline and pure-parser tests do not require this package.
+pypdf==6.21.4

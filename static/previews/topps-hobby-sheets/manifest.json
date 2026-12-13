@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "privatePreview": true,
+  "publicReuseCleared": false,
+  "artwork": "Topps product promotional faces. Card numbers cross-referenced to Topps' checklist.",
+  "sourceSha256": "e074bf1776b938609552872700d727aa7d4b13e2d89c486f0daa6fd3c415bfa2",
+  "checklistSha256": "d63c903fd5609901be188aca3424830c50d4e75c5dca77cf7c4ca1d98abac955",
+  "acquisitionDate": "2026-11-19",
+  "cards": [
+    {
+      "id": "clutch-gene:CG-2",
+      "number": "CG-2",
+      "name": "Stephen Curry",
+      "team": "Golden State Warriors",
+      "subtitle": "Clutch Gene · Base",
+      "material": "chrome",
+      "frontUrl": "/previews/topps-hobby-sheets/stephen-curry-clutch-gene.jpg",
+      "thumbnailUrl": "/previews/topps-hobby-sheets/thumbs/stephen-curry-clutch-gene.webp",
+      "width": 531,
+      "height": 743,
+      "sha256": "12f879a8373572a6da1c6967be00c7abd99af0cd2a65d88f59a0532ff829583c",
+      "thumbnailSha256": "01bca47d7a506c06df34b909618300f1715f001d181c2be244484aa33be329d8",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBK.pdf",
+      "sourcePage": 3,
+      "sourceObject": "Image52",
+      "sourceCaption": "Clutch Gene - Base",
+      "checklistIdentity": "CG-2 Stephen Curry Golden State Warriors",
+      "privatePreview": true,
+      "publicReuseCleared": false
+    },
+    {
+      "id": "tall-tales-superfractor:TT-16",
+      "number": "TT-16",
+      "name": "Cooper Flagg",
+      "team": "Dallas Mavericks",
+      "subtitle": "Tall Tales · SuperFractor",
+      "material": "prism",
+      "frontUrl": "/previews/topps-hobby-sheets/cooper-flagg-tall-tales-superfractor.jpg",
+      "thumbnailUrl": "/previews/topps-hobby-sheets/thumbs/cooper-flagg-tall-tales-superfractor.webp",
+      "width": 520,
+      "height": 718,
+      "sha256": "823760eb1b09864388196d86f9fcd8a9c7ed55161f0946c84d97c02753562a51",
+      "thumbnailSha256": "ec4967470fb1ca92f22cff9339f4bc874d26374d235070227ccdb6d94964cf1e",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBK.pdf",
+      "sourcePage": 3,
+      "sourceObject": "Image55",
+      "sourceCaption": "Tall Tales - Superfractor",
+      "checklistIdentity": "TT-16 Cooper Flagg Dallas Mavericks",
+      "privatePreview": true,
+      "publicReuseCleared": false
+    },
+    {
+      "id": "sky-write-signatures-refractor-black:SWS-VW",
+      "number": "SWS-VW",
+      "name": "Victor Wembanyama",
+      "team": "San Antonio Spurs",
+      "subtitle": "SkyWrite Signatures · Black Refractor",
+      "material": "refractor",
+      "frontUrl": "/previews/topps-hobby-sheets/victor-wembanyama-skywrite-black.jpg",
+      "thumbnailUrl": "/previews/topps-hobby-sheets/thumbs/victor-wembanyama-skywrite-black.webp",
+      "width": 476,
+      "height": 667,
+      "sha256": "e62d203637fd787516f345c494979a822f1dd99ff036ef8c13c9b65ea8dfaeb0",
+      "thumbnailSha256": "e2ee5c1fa56aba2e6f8b67f6221cfdaa9e6f2a92154aaaa92504407ea804494b",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBK.pdf",
+      "sourcePage": 5,
+      "sourceObject": "Image68",
+      "sourceCaption": "SkyWrite Signatures – Refractor Black",
+      "checklistIdentity": "SWS-VW Victor Wembanyama San Antonio Spurs",
+      "privatePreview": true,
+      "publicReuseCleared": false
+    }
+  ],
+  "duplicates": {
+    "hobbyJumbo": [
+      "p1 Image25 Allen Iverson autograph Refractor; p4 Image60 VJ Edgecombe Helix SuperFractor: same JPEG exports as Blaster",
+      "p2 Image44 Anthony Edwards Base; p2 Image47 Nikola Jokic FrozenFractor; p5 Image65 Ace Bailey autograph SuperFractor: same promotional faces, smaller renditions"
+    ],
+    "mega": "All 11 card JPEG exports match existing Blaster images by SHA-256.",
+    "megaUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKmega.pdf",
+    "megaSha256": "d2aae3604a3eb819dfe77613edc1fd3e0223f8715260442c42b928a592806af4"
+  }
+}

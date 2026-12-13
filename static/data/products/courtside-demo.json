@@ -1,0 +1,448 @@
+{
+  "schemaVersion": 1,
+  "mode": "demo",
+  "version": "2026.11.18-demo.1",
+  "product": {
+    "id": "cardlab-courtside-001",
+    "name": "Courtside Studies 001",
+    "category": "basketball",
+    "brand": "CardLab",
+    "series": "Courtside Studies",
+    "season": "2026",
+    "language": "en",
+    "market": "global",
+    "packaging": "CARDLAB-DEMO-001",
+    "packSize": 4,
+    "demo": true,
+    "description": "CardLab 原创视觉演示。卡面、分布与编号均为演示设计，不是 Topps 官方卡图或真实爆率。"
+  },
+  "cards": [
+    {
+      "id": "demo-james-chrome",
+      "name": "The Playmaker",
+      "number": "CL-001",
+      "rarity": "Chrome",
+      "materialId": "chrome",
+      "variantId": "chrome",
+      "artworkKey": "demo-james",
+      "imageAssetId": "asset-demo-james-chrome",
+      "backImageAssetId": "demo-back",
+      "imageKind": "original-demo",
+      "imageUrl": "/demo/james-chrome.svg",
+      "backImageUrl": "/demo/back.svg",
+      "description": "节奏掌控 · 原创材质研究"
+    },
+    {
+      "id": "demo-james-refractor",
+      "name": "The Playmaker",
+      "number": "CL-002",
+      "rarity": "Refractor",
+      "materialId": "refractor",
+      "variantId": "refractor",
+      "artworkKey": "demo-james",
+      "imageAssetId": "asset-demo-james-refractor",
+      "backImageAssetId": "demo-back",
+      "imageKind": "original-demo",
+      "imageUrl": "/demo/james-refractor.svg",
+      "backImageUrl": "/demo/back.svg",
+      "description": "节奏掌控 · 原创材质研究"
+    },
+    {
+      "id": "demo-james-prism",
+      "name": "The Playmaker",
+      "number": "CL-003",
+      "rarity": "Prism Refractor",
+      "materialId": "prism",
+      "variantId": "prism",
+      "artworkKey": "demo-james",
+      "imageAssetId": "asset-demo-james-prism",
+      "backImageAssetId": "demo-back",
+      "imageKind": "original-demo",
+      "imageUrl": "/demo/james-prism.svg",
+      "backImageUrl": "/demo/back.svg",
+      "description": "节奏掌控 · 原创材质研究"
+    },
+    {
+      "id": "demo-curry-chrome",
+      "name": "Beyond the Arc",
+      "number": "CL-004",
+      "rarity": "Chrome",
+      "materialId": "chrome",
+      "variantId": "chrome",
+      "artworkKey": "demo-curry",
+      "imageAssetId": "asset-demo-curry-chrome",
+      "backImageAssetId": "demo-back",
+      "imageKind": "original-demo",
+      "imageUrl": "/demo/curry-chrome.svg",
+      "backImageUrl": "/demo/back.svg",
+      "description": "弧线之外 · 原创材质研究"
+    },
+    {
+      "id": "demo-curry-refractor",
+      "name": "Beyond the Arc",
+      "number": "CL-005",
+      "rarity": "Refractor",
+      "materialId": "refractor",
+      "variantId": "refractor",
+      "artworkKey": "demo-curry",
+      "imageAssetId": "asset-demo-curry-refractor",
+      "backImageAssetId": "demo-back",
+      "imageKind": "original-demo",
+      "imageUrl": "/demo/curry-refractor.svg",
+      "backImageUrl": "/demo/back.svg",
+      "description": "弧线之外 · 原创材质研究"
+    },
+    {
+      "id": "demo-curry-prism",
+      "name": "Beyond the Arc",
+      "number": "CL-006",
+      "rarity": "Prism Refractor",
+      "materialId": "prism",
+      "variantId": "prism",
+      "artworkKey": "demo-curry",
+      "imageAssetId": "asset-demo-curry-prism",
+      "backImageAssetId": "demo-back",
+      "imageKind": "original-demo",
+      "imageUrl": "/demo/curry-prism.svg",
+      "backImageUrl": "/demo/back.svg",
+      "description": "弧线之外 · 原创材质研究"
+    },
+    {
+      "id": "demo-tatum-chrome",
+      "name": "Above the Rim",
+      "number": "CL-007",
+      "rarity": "Chrome",
+      "materialId": "chrome",
+      "variantId": "chrome",
+      "artworkKey": "demo-tatum",
+      "imageAssetId": "asset-demo-tatum-chrome",
+      "backImageAssetId": "demo-back",
+      "imageKind": "original-demo",
+      "imageUrl": "/demo/tatum-chrome.svg",
+      "backImageUrl": "/demo/back.svg",
+      "description": "腾空时刻 · 原创材质研究"
+    },
+    {
+      "id": "demo-tatum-refractor",
+      "name": "Above the Rim",
+      "number": "CL-008",
+      "rarity": "Refractor",
+      "materialId": "refractor",
+      "variantId": "refractor",
+      "artworkKey": "demo-tatum",
+      "imageAssetId": "asset-demo-tatum-refractor",
+      "backImageAssetId": "demo-back",
+      "imageKind": "original-demo",
+      "imageUrl": "/demo/tatum-refractor.svg",
+      "backImageUrl": "/demo/back.svg",
+      "description": "腾空时刻 · 原创材质研究"
+    },
+    {
+      "id": "demo-tatum-prism",
+      "name": "Above the Rim",
+      "number": "CL-009",
+      "rarity": "Prism Refractor",
+      "materialId": "prism",
+      "variantId": "prism",
+      "artworkKey": "demo-tatum",
+      "imageAssetId": "asset-demo-tatum-prism",
+      "backImageAssetId": "demo-back",
+      "imageKind": "original-demo",
+      "imageUrl": "/demo/tatum-prism.svg",
+      "backImageUrl": "/demo/back.svg",
+      "description": "腾空时刻 · 原创材质研究"
+    },
+    {
+      "id": "demo-wembanyama-chrome",
+      "name": "New Orbit",
+      "number": "CL-010",
+      "rarity": "Chrome",
+      "materialId": "chrome",
+      "variantId": "chrome",
+      "artworkKey": "demo-wembanyama",
+      "imageAssetId": "asset-demo-wembanyama-chrome",
+      "backImageAssetId": "demo-back",
+      "imageKind": "original-demo",
+      "imageUrl": "/demo/wembanyama-chrome.svg",
+      "backImageUrl": "/demo/back.svg",
+      "description": "全新轨道 · 原创材质研究"
+    },
+    {
+      "id": "demo-wembanyama-refractor",
+      "name": "New Orbit",
+      "number": "CL-011",
+      "rarity": "Refractor",
+      "materialId": "refractor",
+      "variantId": "refractor",
+      "artworkKey": "demo-wembanyama",
+      "imageAssetId": "asset-demo-wembanyama-refractor",
+      "backImageAssetId": "demo-back",
+      "imageKind": "original-demo",
+      "imageUrl": "/demo/wembanyama-refractor.svg",
+      "backImageUrl": "/demo/back.svg",
+      "description": "全新轨道 · 原创材质研究"
+    },
+    {
+      "id": "demo-wembanyama-prism",
+      "name": "New Orbit",
+      "number": "CL-012",
+      "rarity": "Prism Refractor",
+      "materialId": "prism",
+      "variantId": "prism",
+      "artworkKey": "demo-wembanyama",
+      "imageAssetId": "asset-demo-wembanyama-prism",
+      "backImageAssetId": "demo-back",
+      "imageKind": "original-demo",
+      "imageUrl": "/demo/wembanyama-prism.svg",
+      "backImageUrl": "/demo/back.svg",
+      "description": "全新轨道 · 原创材质研究"
+    }
+  ],
+  "materials": [
+    {
+      "id": "chrome",
+      "name": "Chrome",
+      "effect": "foil",
+      "colors": [
+        "#dce1df"
+      ]
+    },
+    {
+      "id": "refractor",
+      "name": "Refractor",
+      "effect": "holo",
+      "colors": [
+        "#a4d2ff",
+        "#e0b8ff"
+      ]
+    },
+    {
+      "id": "prism",
+      "name": "Prism Refractor",
+      "effect": "prism",
+      "colors": [
+        "#d2b4ff",
+        "#c2f0da"
+      ]
+    }
+  ],
+  "imageAssets": [
+    {
+      "id": "asset-demo-james-chrome",
+      "url": "/demo/james-chrome.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "c78ebf232b65967c1e8d5222ee05508f6688f74dbdb1eae976fb472583b3d2cb",
+      "kind": "original-demo"
+    },
+    {
+      "id": "asset-demo-james-refractor",
+      "url": "/demo/james-refractor.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "3a145903abadb26dbe049858e3c759156ef6ccdca442ed38392f8312ba0cf531",
+      "kind": "original-demo"
+    },
+    {
+      "id": "asset-demo-james-prism",
+      "url": "/demo/james-prism.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "2a65689ac8eb8df4a3b4f7ccdb16a0008e55012cd61cd5aef228c7c36592c8e2",
+      "kind": "original-demo"
+    },
+    {
+      "id": "asset-demo-curry-chrome",
+      "url": "/demo/curry-chrome.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "1d7346b9fd5a704be3220dd24a0ca3951d80ef16d0d8f6731d26bfea4b11dcb7",
+      "kind": "original-demo"
+    },
+    {
+      "id": "asset-demo-curry-refractor",
+      "url": "/demo/curry-refractor.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "bbd605af4a192e1e1369460f501cde5b401db99eeb6005a34c929bd64bb52992",
+      "kind": "original-demo"
+    },
+    {
+      "id": "asset-demo-curry-prism",
+      "url": "/demo/curry-prism.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "b164523ad2fcfea6c17cf29da4630900dd1b917d315c9a26cb4fccb187a2c215",
+      "kind": "original-demo"
+    },
+    {
+      "id": "asset-demo-tatum-chrome",
+      "url": "/demo/tatum-chrome.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "3222973a1bf8ad9e79d4bcc641d887766fd81f60196ae0ba82decf56ff4e00ff",
+      "kind": "original-demo"
+    },
+    {
+      "id": "asset-demo-tatum-refractor",
+      "url": "/demo/tatum-refractor.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "adec21658c5db6ff2248487507e8650a2fd7080f81add8407e732ba1c700d374",
+      "kind": "original-demo"
+    },
+    {
+      "id": "asset-demo-tatum-prism",
+      "url": "/demo/tatum-prism.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "ac7ef04af218c41dbfae38baa03cac69df37a273a25beb6fdec063872e57158c",
+      "kind": "original-demo"
+    },
+    {
+      "id": "asset-demo-wembanyama-chrome",
+      "url": "/demo/wembanyama-chrome.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "5a80445b7bc29a2af3e724d6cdb716c092cdf9cb5ee41b69fc417e4f1975da4f",
+      "kind": "original-demo"
+    },
+    {
+      "id": "asset-demo-wembanyama-refractor",
+      "url": "/demo/wembanyama-refractor.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "1cf706187f23b6dd06791196499d437c65aa6778ff6e2a2487b60aa8e9d09877",
+      "kind": "original-demo"
+    },
+    {
+      "id": "asset-demo-wembanyama-prism",
+      "url": "/demo/wembanyama-prism.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "cd2911ee94033d0261880b91e614aa0f623785199431f75705db6a14cd52357e",
+      "kind": "original-demo"
+    },
+    {
+      "id": "demo-back",
+      "url": "/demo/back.svg",
+      "sourceUrl": "/demo/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "8e4c9f37b25c34123916bec7f0b2103301f261d18d977c0302fe6538b7a97d1e",
+      "kind": "original-demo"
+    }
+  ],
+  "rules": {
+    "modelVersion": "demo-slots-v1",
+    "kind": "slot-weighted",
+    "independentPacks": true,
+    "slots": [
+      {
+        "id": "chrome",
+        "label": "Chrome 演示卡位",
+        "count": 3,
+        "semantics": "weighted-card-per-slot",
+        "entries": [
+          {
+            "cardId": "demo-james-chrome",
+            "weight": 1
+          },
+          {
+            "cardId": "demo-curry-chrome",
+            "weight": 1
+          },
+          {
+            "cardId": "demo-tatum-chrome",
+            "weight": 1
+          },
+          {
+            "cardId": "demo-wembanyama-chrome",
+            "weight": 1
+          }
+        ],
+        "basis": "assumed",
+        "evidenceIds": [
+          "demo-model"
+        ]
+      },
+      {
+        "id": "foil",
+        "label": "闪膜演示卡位",
+        "count": 1,
+        "semantics": "weighted-card-per-slot",
+        "entries": [
+          {
+            "cardId": "demo-james-refractor",
+            "weight": 4
+          },
+          {
+            "cardId": "demo-james-prism",
+            "weight": 1
+          },
+          {
+            "cardId": "demo-curry-refractor",
+            "weight": 4
+          },
+          {
+            "cardId": "demo-curry-prism",
+            "weight": 1
+          },
+          {
+            "cardId": "demo-tatum-refractor",
+            "weight": 4
+          },
+          {
+            "cardId": "demo-tatum-prism",
+            "weight": 1
+          },
+          {
+            "cardId": "demo-wembanyama-refractor",
+            "weight": 4
+          },
+          {
+            "cardId": "demo-wembanyama-prism",
+            "weight": 1
+          }
+        ],
+        "basis": "assumed",
+        "evidenceIds": [
+          "demo-model"
+        ]
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "demo-model",
+      "title": "原创视觉演示分布说明",
+      "type": "assumption",
+      "publisher": "CardLab",
+      "retrievedAt": "2026-11-18",
+      "excerpt": "每包前三卡在4张Chrome原创卡中独立等概率抽取；第四卡为80% Refractor、20% Prism，并在同类4张内等概率抽取。允许重复。这是演示设定，不代表实体产品。",
+      "reviewStatus": "verified",
+      "productId": "cardlab-courtside-001",
+      "packaging": "CARDLAB-DEMO-001",
+      "event": "model-assumption"
+    }
+  ],
+  "coverage": {
+    "cardsComplete": true,
+    "materialsComplete": true,
+    "packRulesComplete": true,
+    "probabilitiesComplete": true,
+    "rightsCleared": true
+  }
+}

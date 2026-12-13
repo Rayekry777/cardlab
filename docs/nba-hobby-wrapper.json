@@ -1,0 +1,31 @@
+{
+  "product": "2025–26 Topps Chrome Basketball Hobby, four-card pack",
+  "officialReference": "https://uk.topps.com/products/2025-26-topps-chrome%C2%AE-basketball-hobby-box",
+  "publicWebDisplay": false,
+  "surfaces": [
+    {
+      "side": "front",
+      "photographerOrSeller": "The Stadium",
+      "source": "https://the-stadium-bc.myshopify.com/products/2025-26-topps-chrome-basketball-hobby-pack",
+      "originalUrl": "https://the-stadium-bc.myshopify.com/cdn/shop/files/2025-26ToppsChromeBasketballHobbyPack_1000x1000.png?v=1770833712",
+      "original": "var/research/topps-2025-26/hobby-wrapper/studio-front.png",
+      "originalSha256": "b433b0e830f96834b4ea5c57e403e686ab6666d783347549c2713c24d1150763",
+      "processing": "Cropped transparent margins to [124,89,644,938] in the 730 × 1000 original and encoded as WebP.",
+      "preview": "static/previews/hobby-wrapper/front.webp",
+      "previewSha256": "50dfef8a9e3a90fcf01657be5ab0e39fcc82642c0a527739f68cf53b299bb4a7"
+    },
+    {
+      "side": "back",
+      "photographerOrSeller": "National Product Sales",
+      "source": "https://www.ebay.com/itm/336574313538",
+      "originalUrl": "https://i.ebayimg.com/images/g/ziwAAeSwFdNqWpeU/s-l1600.webp",
+      "original": "var/research/topps-2025-26/hobby-wrapper/listing-back.webp",
+      "originalSha256": "6954c2c46626faaefee7523f7f7f64af1ecf49ac277ac814bb33f95f87a1764f",
+      "matchingFrontUrl": "https://i.ebayimg.com/images/g/3C8AAeSwqNVqWpeU/s-l1600.webp",
+      "review": "Listing photos show the same sealed NBA Hobby pack and four-card designation. The reverse shows a longitudinal folded seam and a vertical barcode.",
+      "processing": "Rectified the photographed 900 × 1200 quadrilateral from top left, bottom left, bottom right and top right [(268,225),(233,944),(651,955),(677,247)] to 418 × 728. Masked the felt around the edge.",
+      "preview": "static/previews/hobby-wrapper/back.webp",
+      "previewSha256": "940b524dc9642826e9c9dc5e32a143c78ce7b305c5565168148072dfa1322948"
+    }
+  ]
+}

@@ -1,0 +1,721 @@
+{
+  "schemaVersion": 1,
+  "productId": "topps-chrome-basketball-2025-26",
+  "name": "2025-26 Topps Chrome Basketball private real-card visual preview",
+  "privatePreview": true,
+  "publicReuseCleared": false,
+  "notCompleteChecklist": true,
+  "notOfficialOdds": true,
+  "scope": "11 authentic Topps promotional card faces across 9 players, extracted without editing. Private visual preview; subset, parallel and distribution do not model an actual pack.",
+  "sources": [
+    {
+      "url": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "kind": "distributor-hosted-topps-product-sell-sheet",
+      "downloadStatus": 200,
+      "rawPath": "var/research/topps-2025-26/sell-sheets/blaster.pdf",
+      "rawSha256": "007241af715f187ffd334815285ea42ddbef46f7461e2daf842f59954530c1de"
+    },
+    {
+      "url": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+      "kind": "official-product-checklist",
+      "rawSha256": "d63c903fd5609901be188aca3424830c50d4e75c5dca77cf7c4ca1d98abac955"
+    }
+  ],
+  "rightsNote": "Artwork remains the property of respective rights holders. No license for public redistribution has been established. Local private preview only.",
+  "qualityNotes": [
+    "Native promotional JPEGs, up to 814 pixels on long axis; no invented pixels or AI enlargement.",
+    "Helix is a landscape card: preserve its ratio with contain.",
+    "Future Stars and Stratospheric exact parallels remain null because their captions do not name them; none was guessed.",
+    "Promotional artwork may differ from final manufactured cards.",
+    "No authentic backs or individual pack front acquired; generic cover must be labelled."
+  ],
+  "packFront": null,
+  "cards": [
+    {
+      "id": "anthony-edwards-base",
+      "name": "Anthony Edwards",
+      "player": "Anthony Edwards",
+      "number": "151",
+      "team": "Minnesota Timberwolves",
+      "subset": "Base",
+      "variant": "Base",
+      "printRun": null,
+      "rookie": false,
+      "imageUrl": "/previews/topps-2025-26/anthony-edwards-base.jpg",
+      "imageKind": "real-scan",
+      "artworkType": "authentic-product-promotional-art",
+      "orientation": "portrait",
+      "width": 476,
+      "height": 667,
+      "privatePreview": true,
+      "publicReuseCleared": false,
+      "sha256": "8b673a06d1eff4bf3686ad76fff399d6ae1ef1778867d16697abeb49b7e4509f",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "sourceImageIndex": 2,
+      "notes": "Actual Topps product promotional card artwork, not a physical-card photograph. Card number cross-referenced against the official checklist; no reverse image acquired.",
+      "imageAsset": {
+        "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+        "sourceKind": "distributor-hosted-topps-product-sell-sheet",
+        "rawPath": "var/research/topps-2025-26/sell-sheets/blaster.pdf",
+        "rawSha256": "007241af715f187ffd334815285ea42ddbef46f7461e2daf842f59954530c1de",
+        "pdfPage": 2,
+        "pdfImageName": "Image37.jpg",
+        "imageSha256": "8b673a06d1eff4bf3686ad76fff399d6ae1ef1778867d16697abeb49b7e4509f",
+        "sourceCaption": "Base",
+        "processing": "Original JPEG XObject bytes extracted with pypdf; no crop, resize, redraw or color change.",
+        "crop": [
+          0,
+          0,
+          476,
+          667
+        ],
+        "cropConvention": "XObject pixels: left, top, right exclusive, bottom exclusive",
+        "authenticity": "Actual Topps product promotional card artwork. Not a photograph or scan of an owned physical card.",
+        "privatePreview": true,
+        "publicReuseCleared": false
+      },
+      "identityEvidence": {
+        "sourceUrl": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+        "matches": [
+          {
+            "page": 3,
+            "line": 50,
+            "text": "151 Anthony Edwards Minnesota Timberwolves"
+          },
+          {
+            "page": 18,
+            "line": 40,
+            "text": "151 Anthony Edwards Minnesota Timberwolves"
+          }
+        ],
+        "method": "Player, team and subset visible in promotional face/caption; card number cross-referenced in official checklist, not read from an unseen back."
+      },
+      "variantEvidence": "Sell-sheet caption",
+      "back": {
+        "kind": "generic-cover",
+        "authentic": false,
+        "note": "No authentic reverse acquired. Use an explicitly labelled generic cover."
+      }
+    },
+    {
+      "id": "nikola-jokic-frozenfractor",
+      "name": "Nikola Jokić",
+      "player": "Nikola Jokić",
+      "number": "25",
+      "team": "Denver Nuggets",
+      "subset": "Base",
+      "variant": "FrozenFractor",
+      "printRun": null,
+      "rookie": false,
+      "imageUrl": "/previews/topps-2025-26/nikola-jokic-frozenfractor.jpg",
+      "imageKind": "real-scan",
+      "artworkType": "authentic-product-promotional-art",
+      "orientation": "portrait",
+      "width": 477,
+      "height": 668,
+      "privatePreview": true,
+      "publicReuseCleared": false,
+      "sha256": "50a157df4fc32e8929c3050f07f22543f108112315cf0ff3d47ad6253c3fe416",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "sourceImageIndex": 4,
+      "notes": "Actual Topps product promotional card artwork, not a physical-card photograph. Card number cross-referenced against the official checklist; no reverse image acquired.",
+      "imageAsset": {
+        "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+        "sourceKind": "distributor-hosted-topps-product-sell-sheet",
+        "rawPath": "var/research/topps-2025-26/sell-sheets/blaster.pdf",
+        "rawSha256": "007241af715f187ffd334815285ea42ddbef46f7461e2daf842f59954530c1de",
+        "pdfPage": 2,
+        "pdfImageName": "Image40.jpg",
+        "imageSha256": "50a157df4fc32e8929c3050f07f22543f108112315cf0ff3d47ad6253c3fe416",
+        "sourceCaption": "Base FrozenFractor",
+        "processing": "Original JPEG XObject bytes extracted with pypdf; no crop, resize, redraw or color change.",
+        "crop": [
+          0,
+          0,
+          477,
+          668
+        ],
+        "cropConvention": "XObject pixels: left, top, right exclusive, bottom exclusive",
+        "authenticity": "Actual Topps product promotional card artwork. Not a photograph or scan of an owned physical card.",
+        "privatePreview": true,
+        "publicReuseCleared": false
+      },
+      "identityEvidence": {
+        "sourceUrl": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+        "matches": [
+          {
+            "page": 1,
+            "line": 27,
+            "text": "25 Nikola Jokić Denver Nuggets"
+          },
+          {
+            "page": 18,
+            "line": 25,
+            "text": "25 Nikola Jokić Denver Nuggets"
+          }
+        ],
+        "method": "Player, team and subset visible in promotional face/caption; card number cross-referenced in official checklist, not read from an unseen back."
+      },
+      "variantEvidence": "Sell-sheet caption",
+      "back": {
+        "kind": "generic-cover",
+        "authentic": false,
+        "note": "No authentic reverse acquired. Use an explicitly labelled generic cover."
+      }
+    },
+    {
+      "id": "cooper-flagg-skylight",
+      "name": "Cooper Flagg",
+      "player": "Cooper Flagg",
+      "number": "251",
+      "team": "Dallas Mavericks",
+      "subset": "Base",
+      "variant": "Skylight",
+      "printRun": null,
+      "rookie": true,
+      "imageUrl": "/previews/topps-2025-26/cooper-flagg-skylight.jpg",
+      "imageKind": "real-scan",
+      "artworkType": "authentic-product-promotional-art",
+      "orientation": "portrait",
+      "width": 581,
+      "height": 813,
+      "privatePreview": true,
+      "publicReuseCleared": false,
+      "sha256": "ce031953964e6a05552740713c0fd461966a99e7bdb5406e4557f85c3369e49b",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "sourceImageIndex": 2,
+      "notes": "Actual Topps product promotional card artwork, not a physical-card photograph. Card number cross-referenced against the official checklist; no reverse image acquired.",
+      "imageAsset": {
+        "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+        "sourceKind": "distributor-hosted-topps-product-sell-sheet",
+        "rawPath": "var/research/topps-2025-26/sell-sheets/blaster.pdf",
+        "rawSha256": "007241af715f187ffd334815285ea42ddbef46f7461e2daf842f59954530c1de",
+        "pdfPage": 3,
+        "pdfImageName": "Image45.jpg",
+        "imageSha256": "ce031953964e6a05552740713c0fd461966a99e7bdb5406e4557f85c3369e49b",
+        "sourceCaption": "Base Refractors Skylight",
+        "processing": "Original JPEG XObject bytes extracted with pypdf; no crop, resize, redraw or color change.",
+        "crop": [
+          0,
+          0,
+          581,
+          813
+        ],
+        "cropConvention": "XObject pixels: left, top, right exclusive, bottom exclusive",
+        "authenticity": "Actual Topps product promotional card artwork. Not a photograph or scan of an owned physical card.",
+        "privatePreview": true,
+        "publicReuseCleared": false
+      },
+      "identityEvidence": {
+        "sourceUrl": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+        "matches": [
+          {
+            "page": 5,
+            "line": 45,
+            "text": "251 Cooper Flagg Dallas Mavericks Rookie"
+          },
+          {
+            "page": 18,
+            "line": 48,
+            "text": "251 Cooper Flagg Dallas Mavericks Rookie"
+          }
+        ],
+        "method": "Player, team and subset visible in promotional face/caption; card number cross-referenced in official checklist, not read from an unseen back."
+      },
+      "variantEvidence": "Sell-sheet caption",
+      "back": {
+        "kind": "generic-cover",
+        "authentic": false,
+        "note": "No authentic reverse acquired. Use an explicitly labelled generic cover."
+      }
+    },
+    {
+      "id": "ace-bailey-go-time",
+      "name": "Ace Bailey",
+      "player": "Ace Bailey",
+      "number": "GT-20",
+      "team": "Utah Jazz",
+      "subset": "Go Time",
+      "variant": "Base",
+      "printRun": null,
+      "rookie": true,
+      "imageUrl": "/previews/topps-2025-26/ace-bailey-go-time.jpg",
+      "imageKind": "real-scan",
+      "artworkType": "authentic-product-promotional-art",
+      "orientation": "portrait",
+      "width": 360,
+      "height": 504,
+      "privatePreview": true,
+      "publicReuseCleared": false,
+      "sha256": "1ef77bb21cf56bf5f91e88f5c151f60c42a21aeeeb2aa0327ce736a01fa38d14",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "sourceImageIndex": 2,
+      "notes": "Actual Topps product promotional card artwork, not a physical-card photograph. Card number cross-referenced against the official checklist; no reverse image acquired.",
+      "imageAsset": {
+        "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+        "sourceKind": "distributor-hosted-topps-product-sell-sheet",
+        "rawPath": "var/research/topps-2025-26/sell-sheets/blaster.pdf",
+        "rawSha256": "007241af715f187ffd334815285ea42ddbef46f7461e2daf842f59954530c1de",
+        "pdfPage": 4,
+        "pdfImageName": "Image50.jpg",
+        "imageSha256": "1ef77bb21cf56bf5f91e88f5c151f60c42a21aeeeb2aa0327ce736a01fa38d14",
+        "sourceCaption": "Go Time",
+        "processing": "Original JPEG XObject bytes extracted with pypdf; no crop, resize, redraw or color change.",
+        "crop": [
+          0,
+          0,
+          360,
+          504
+        ],
+        "cropConvention": "XObject pixels: left, top, right exclusive, bottom exclusive",
+        "authenticity": "Actual Topps product promotional card artwork. Not a photograph or scan of an owned physical card.",
+        "privatePreview": true,
+        "publicReuseCleared": false
+      },
+      "identityEvidence": {
+        "sourceUrl": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+        "matches": [
+          {
+            "page": 14,
+            "line": 6,
+            "text": "GT-20 Ace Bailey Utah Jazz Rookie"
+          }
+        ],
+        "method": "Player, team and subset visible in promotional face/caption; card number cross-referenced in official checklist, not read from an unseen back."
+      },
+      "variantEvidence": "Sell-sheet caption",
+      "back": {
+        "kind": "generic-cover",
+        "authentic": false,
+        "note": "No authentic reverse acquired. Use an explicitly labelled generic cover."
+      }
+    },
+    {
+      "id": "lamelo-ball-serenity",
+      "name": "LaMelo Ball",
+      "player": "LaMelo Ball",
+      "number": "SY-8",
+      "team": "Charlotte Hornets",
+      "subset": "Serenity",
+      "variant": "Base",
+      "printRun": null,
+      "rookie": false,
+      "imageUrl": "/previews/topps-2025-26/lamelo-ball-serenity.jpg",
+      "imageKind": "real-scan",
+      "artworkType": "authentic-product-promotional-art",
+      "orientation": "portrait",
+      "width": 402,
+      "height": 563,
+      "privatePreview": true,
+      "publicReuseCleared": false,
+      "sha256": "f8b011b0db5e0f91c09e607bf4ba759cfee604daa88a257fdbbee7e4bda59540",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "sourceImageIndex": 4,
+      "notes": "Actual Topps product promotional card artwork, not a physical-card photograph. Card number cross-referenced against the official checklist; no reverse image acquired.",
+      "imageAsset": {
+        "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+        "sourceKind": "distributor-hosted-topps-product-sell-sheet",
+        "rawPath": "var/research/topps-2025-26/sell-sheets/blaster.pdf",
+        "rawSha256": "007241af715f187ffd334815285ea42ddbef46f7461e2daf842f59954530c1de",
+        "pdfPage": 4,
+        "pdfImageName": "Image53.jpg",
+        "imageSha256": "f8b011b0db5e0f91c09e607bf4ba759cfee604daa88a257fdbbee7e4bda59540",
+        "sourceCaption": "Serenity",
+        "processing": "Original JPEG XObject bytes extracted with pypdf; no crop, resize, redraw or color change.",
+        "crop": [
+          0,
+          0,
+          402,
+          563
+        ],
+        "cropConvention": "XObject pixels: left, top, right exclusive, bottom exclusive",
+        "authenticity": "Actual Topps product promotional card artwork. Not a photograph or scan of an owned physical card.",
+        "privatePreview": true,
+        "publicReuseCleared": false
+      },
+      "identityEvidence": {
+        "sourceUrl": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+        "matches": [
+          {
+            "page": 15,
+            "line": 33,
+            "text": "SY-8 LaMelo Ball Charlotte Hornets"
+          }
+        ],
+        "method": "Player, team and subset visible in promotional face/caption; card number cross-referenced in official checklist, not read from an unseen back."
+      },
+      "variantEvidence": "Sell-sheet caption",
+      "back": {
+        "kind": "generic-cover",
+        "authentic": false,
+        "note": "No authentic reverse acquired. Use an explicitly labelled generic cover."
+      }
+    },
+    {
+      "id": "cade-cunningham-ball-of-duty-blue",
+      "name": "Cade Cunningham",
+      "player": "Cade Cunningham",
+      "number": "BD-11",
+      "team": "Detroit Pistons",
+      "subset": "Ball of Duty",
+      "variant": "Blue Refractor",
+      "printRun": 150,
+      "rookie": false,
+      "imageUrl": "/previews/topps-2025-26/cade-cunningham-ball-of-duty-blue.jpg",
+      "imageKind": "real-scan",
+      "artworkType": "authentic-product-promotional-art",
+      "orientation": "portrait",
+      "width": 403,
+      "height": 564,
+      "privatePreview": true,
+      "publicReuseCleared": false,
+      "sha256": "060e0f1bf6040647502fffed77b77877b51a8389628f00d48e9c2af0c718969d",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "sourceImageIndex": 6,
+      "notes": "Actual Topps product promotional card artwork, not a physical-card photograph. Card number cross-referenced against the official checklist; no reverse image acquired.",
+      "imageAsset": {
+        "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+        "sourceKind": "distributor-hosted-topps-product-sell-sheet",
+        "rawPath": "var/research/topps-2025-26/sell-sheets/blaster.pdf",
+        "rawSha256": "007241af715f187ffd334815285ea42ddbef46f7461e2daf842f59954530c1de",
+        "pdfPage": 4,
+        "pdfImageName": "Image56.jpg",
+        "imageSha256": "060e0f1bf6040647502fffed77b77877b51a8389628f00d48e9c2af0c718969d",
+        "sourceCaption": "Ball of Duty Refractors - Blue",
+        "processing": "Original JPEG XObject bytes extracted with pypdf; no crop, resize, redraw or color change.",
+        "crop": [
+          0,
+          0,
+          403,
+          564
+        ],
+        "cropConvention": "XObject pixels: left, top, right exclusive, bottom exclusive",
+        "authenticity": "Actual Topps product promotional card artwork. Not a photograph or scan of an owned physical card.",
+        "privatePreview": true,
+        "publicReuseCleared": false
+      },
+      "identityEvidence": {
+        "sourceUrl": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+        "matches": [
+          {
+            "page": 14,
+            "line": 23,
+            "text": "BD-11 Cade Cunningham Detroit Pistons"
+          }
+        ],
+        "method": "Player, team and subset visible in promotional face/caption; card number cross-referenced in official checklist, not read from an unseen back."
+      },
+      "variantEvidence": "Sell-sheet caption",
+      "back": {
+        "kind": "generic-cover",
+        "authentic": false,
+        "note": "No authentic reverse acquired. Use an explicitly labelled generic cover."
+      }
+    },
+    {
+      "id": "allen-iverson-chrome-auto-refractor",
+      "name": "Allen Iverson",
+      "player": "Allen Iverson",
+      "number": "TCA-AI",
+      "team": "Philadelphia 76ers",
+      "subset": "Topps Chrome Autographs",
+      "variant": "Refractor",
+      "printRun": null,
+      "rookie": false,
+      "imageUrl": "/previews/topps-2025-26/allen-iverson-chrome-auto-refractor.jpg",
+      "imageKind": "real-scan",
+      "artworkType": "authentic-product-promotional-art",
+      "orientation": "portrait",
+      "width": 582,
+      "height": 814,
+      "privatePreview": true,
+      "publicReuseCleared": false,
+      "sha256": "be21e7f51a425dc54a84de5fd7eafd937fc9317d48e0db0a307f3ad5c46dea7e",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "sourceImageIndex": 2,
+      "notes": "Actual Topps product promotional card artwork, not a physical-card photograph. Card number cross-referenced against the official checklist; no reverse image acquired.",
+      "imageAsset": {
+        "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+        "sourceKind": "distributor-hosted-topps-product-sell-sheet",
+        "rawPath": "var/research/topps-2025-26/sell-sheets/blaster.pdf",
+        "rawSha256": "007241af715f187ffd334815285ea42ddbef46f7461e2daf842f59954530c1de",
+        "pdfPage": 1,
+        "pdfImageName": "Image18.jpg",
+        "imageSha256": "be21e7f51a425dc54a84de5fd7eafd937fc9317d48e0db0a307f3ad5c46dea7e",
+        "sourceCaption": "Topps Chrome Autograph Refractor",
+        "processing": "Original JPEG XObject bytes extracted with pypdf; no crop, resize, redraw or color change.",
+        "crop": [
+          0,
+          0,
+          582,
+          814
+        ],
+        "cropConvention": "XObject pixels: left, top, right exclusive, bottom exclusive",
+        "authenticity": "Actual Topps product promotional card artwork. Not a photograph or scan of an owned physical card.",
+        "privatePreview": true,
+        "publicReuseCleared": false
+      },
+      "identityEvidence": {
+        "sourceUrl": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+        "matches": [
+          {
+            "page": 19,
+            "line": 36,
+            "text": "TCA-AI Allen Iverson Philadelphia 76ers"
+          }
+        ],
+        "method": "Player, team and subset visible in promotional face/caption; card number cross-referenced in official checklist, not read from an unseen back."
+      },
+      "variantEvidence": "Sell-sheet caption",
+      "back": {
+        "kind": "generic-cover",
+        "authentic": false,
+        "note": "No authentic reverse acquired. Use an explicitly labelled generic cover."
+      }
+    },
+    {
+      "id": "vj-edgecombe-helix-superfractor",
+      "name": "VJ Edgecombe",
+      "player": "VJ Edgecombe",
+      "number": "H-13",
+      "team": "Philadelphia 76ers",
+      "subset": "Helix",
+      "variant": "SuperFractor",
+      "printRun": 1,
+      "rookie": true,
+      "imageUrl": "/previews/topps-2025-26/vj-edgecombe-helix-superfractor.jpg",
+      "imageKind": "real-scan",
+      "artworkType": "authentic-product-promotional-art",
+      "orientation": "landscape",
+      "width": 713,
+      "height": 509,
+      "privatePreview": true,
+      "publicReuseCleared": false,
+      "sha256": "77e873a6dd83490a9f628b2e5d00b2c1cdd9dbb45c7a6129a49a8d315669b283",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "sourceImageIndex": 2,
+      "notes": "Actual Topps product promotional card artwork, not a physical-card photograph. Card number cross-referenced against the official checklist; no reverse image acquired.",
+      "imageAsset": {
+        "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+        "sourceKind": "distributor-hosted-topps-product-sell-sheet",
+        "rawPath": "var/research/topps-2025-26/sell-sheets/blaster.pdf",
+        "rawSha256": "007241af715f187ffd334815285ea42ddbef46f7461e2daf842f59954530c1de",
+        "pdfPage": 6,
+        "pdfImageName": "Image63.jpg",
+        "imageSha256": "77e873a6dd83490a9f628b2e5d00b2c1cdd9dbb45c7a6129a49a8d315669b283",
+        "sourceCaption": "Helix SuperFractor",
+        "processing": "Original JPEG XObject bytes extracted with pypdf; no crop, resize, redraw or color change.",
+        "crop": [
+          0,
+          0,
+          713,
+          509
+        ],
+        "cropConvention": "XObject pixels: left, top, right exclusive, bottom exclusive",
+        "authenticity": "Actual Topps product promotional card artwork. Not a photograph or scan of an owned physical card.",
+        "privatePreview": true,
+        "publicReuseCleared": false
+      },
+      "identityEvidence": {
+        "sourceUrl": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+        "matches": [
+          {
+            "page": 12,
+            "line": 35,
+            "text": "H-13 VJ Edgecombe Philadelphia 76ers Rookie"
+          }
+        ],
+        "method": "Player, team and subset visible in promotional face/caption; card number cross-referenced in official checklist, not read from an unseen back."
+      },
+      "variantEvidence": "Sell-sheet caption",
+      "back": {
+        "kind": "generic-cover",
+        "authentic": false,
+        "note": "No authentic reverse acquired. Use an explicitly labelled generic cover."
+      }
+    },
+    {
+      "id": "ace-bailey-chrome-auto-superfractor",
+      "name": "Ace Bailey",
+      "player": "Ace Bailey",
+      "number": "TCAR-AB",
+      "team": "Utah Jazz",
+      "subset": "Topps Chrome Autographs Rookies",
+      "variant": "SuperFractor",
+      "printRun": 1,
+      "rookie": true,
+      "imageUrl": "/previews/topps-2025-26/ace-bailey-chrome-auto-superfractor.jpg",
+      "imageKind": "real-scan",
+      "artworkType": "authentic-product-promotional-art",
+      "orientation": "portrait",
+      "width": 578,
+      "height": 809,
+      "privatePreview": true,
+      "publicReuseCleared": false,
+      "sha256": "648d120df7fec0826f224d973ebd059646219b1b1ee6eed989318e3e37266db8",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "sourceImageIndex": 2,
+      "notes": "Actual Topps product promotional card artwork, not a physical-card photograph. Card number cross-referenced against the official checklist; no reverse image acquired.",
+      "imageAsset": {
+        "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+        "sourceKind": "distributor-hosted-topps-product-sell-sheet",
+        "rawPath": "var/research/topps-2025-26/sell-sheets/blaster.pdf",
+        "rawSha256": "007241af715f187ffd334815285ea42ddbef46f7461e2daf842f59954530c1de",
+        "pdfPage": 7,
+        "pdfImageName": "Image68.jpg",
+        "imageSha256": "648d120df7fec0826f224d973ebd059646219b1b1ee6eed989318e3e37266db8",
+        "sourceCaption": "Topps Chrome Autographs SuperFractor",
+        "processing": "Original JPEG XObject bytes extracted with pypdf; no crop, resize, redraw or color change.",
+        "crop": [
+          0,
+          0,
+          578,
+          809
+        ],
+        "cropConvention": "XObject pixels: left, top, right exclusive, bottom exclusive",
+        "authenticity": "Actual Topps product promotional card artwork. Not a photograph or scan of an owned physical card.",
+        "privatePreview": true,
+        "publicReuseCleared": false
+      },
+      "identityEvidence": {
+        "sourceUrl": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+        "matches": [
+          {
+            "page": 20,
+            "line": 14,
+            "text": "TCAR-AB Ace Bailey Utah Jazz Rookie"
+          }
+        ],
+        "method": "Player, team and subset visible in promotional face/caption; card number cross-referenced in official checklist, not read from an unseen back."
+      },
+      "variantEvidence": "Sell-sheet caption",
+      "back": {
+        "kind": "generic-cover",
+        "authentic": false,
+        "note": "No authentic reverse acquired. Use an explicitly labelled generic cover."
+      }
+    },
+    {
+      "id": "cooper-flagg-future-stars-auto",
+      "name": "Cooper Flagg",
+      "player": "Cooper Flagg",
+      "number": "FS-CF",
+      "team": "Dallas Mavericks",
+      "subset": "Future Stars Autographs",
+      "variant": null,
+      "printRun": null,
+      "rookie": true,
+      "imageUrl": "/previews/topps-2025-26/cooper-flagg-future-stars-auto.jpg",
+      "imageKind": "real-scan",
+      "artworkType": "authentic-product-promotional-art",
+      "orientation": "portrait",
+      "width": 489,
+      "height": 684,
+      "privatePreview": true,
+      "publicReuseCleared": false,
+      "sha256": "1d9229d83da7f0dd59e90213e7d67d921cfc18acf8f772358f07df7dec801780",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "sourceImageIndex": 2,
+      "notes": "Actual Topps product promotional card artwork, not a physical-card photograph. Card number cross-referenced against the official checklist; no reverse image acquired.",
+      "imageAsset": {
+        "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+        "sourceKind": "distributor-hosted-topps-product-sell-sheet",
+        "rawPath": "var/research/topps-2025-26/sell-sheets/blaster.pdf",
+        "rawSha256": "007241af715f187ffd334815285ea42ddbef46f7461e2daf842f59954530c1de",
+        "pdfPage": 8,
+        "pdfImageName": "Image73.jpg",
+        "imageSha256": "1d9229d83da7f0dd59e90213e7d67d921cfc18acf8f772358f07df7dec801780",
+        "sourceCaption": "Future Stars Autographs",
+        "processing": "Original JPEG XObject bytes extracted with pypdf; no crop, resize, redraw or color change.",
+        "crop": [
+          0,
+          0,
+          489,
+          684
+        ],
+        "cropConvention": "XObject pixels: left, top, right exclusive, bottom exclusive",
+        "authenticity": "Actual Topps product promotional card artwork. Not a photograph or scan of an owned physical card.",
+        "privatePreview": true,
+        "publicReuseCleared": false
+      },
+      "identityEvidence": {
+        "sourceUrl": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+        "matches": [
+          {
+            "page": 25,
+            "line": 5,
+            "text": "FS-CF Cooper Flagg Dallas Mavericks Rookie"
+          }
+        ],
+        "method": "Player, team and subset visible in promotional face/caption; card number cross-referenced in official checklist, not read from an unseen back."
+      },
+      "variantEvidence": "Exact parallel not named by the promotional caption; retained as unknown.",
+      "back": {
+        "kind": "generic-cover",
+        "authentic": false,
+        "note": "No authentic reverse acquired. Use an explicitly labelled generic cover."
+      }
+    },
+    {
+      "id": "carmelo-anthony-stratospheric-auto",
+      "name": "Carmelo Anthony",
+      "player": "Carmelo Anthony",
+      "number": "SM-CA",
+      "team": "New York Knicks",
+      "subset": "Stratospheric Signatures",
+      "variant": null,
+      "printRun": null,
+      "rookie": false,
+      "imageUrl": "/previews/topps-2025-26/carmelo-anthony-stratospheric-auto.jpg",
+      "imageKind": "real-scan",
+      "artworkType": "authentic-product-promotional-art",
+      "orientation": "portrait",
+      "width": 488,
+      "height": 683,
+      "privatePreview": true,
+      "publicReuseCleared": false,
+      "sha256": "9d4e6c5063a40fc59e8e81c554d6aad1003a8d1357db383fba80b3acbf4f7367",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "sourceImageIndex": 4,
+      "notes": "Actual Topps product promotional card artwork, not a physical-card photograph. Card number cross-referenced against the official checklist; no reverse image acquired.",
+      "imageAsset": {
+        "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+        "sourceKind": "distributor-hosted-topps-product-sell-sheet",
+        "rawPath": "var/research/topps-2025-26/sell-sheets/blaster.pdf",
+        "rawSha256": "007241af715f187ffd334815285ea42ddbef46f7461e2daf842f59954530c1de",
+        "pdfPage": 8,
+        "pdfImageName": "Image76.jpg",
+        "imageSha256": "9d4e6c5063a40fc59e8e81c554d6aad1003a8d1357db383fba80b3acbf4f7367",
+        "sourceCaption": "Stratospheric Signatures",
+        "processing": "Original JPEG XObject bytes extracted with pypdf; no crop, resize, redraw or color change.",
+        "crop": [
+          0,
+          0,
+          488,
+          683
+        ],
+        "cropConvention": "XObject pixels: left, top, right exclusive, bottom exclusive",
+        "authenticity": "Actual Topps product promotional card artwork. Not a photograph or scan of an owned physical card.",
+        "privatePreview": true,
+        "publicReuseCleared": false
+      },
+      "identityEvidence": {
+        "sourceUrl": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+        "matches": [
+          {
+            "page": 26,
+            "line": 35,
+            "text": "SM-CA Carmelo Anthony New York Knicks"
+          }
+        ],
+        "method": "Player, team and subset visible in promotional face/caption; card number cross-referenced in official checklist, not read from an unseen back."
+      },
+      "variantEvidence": "Exact parallel not named by the promotional caption; retained as unknown.",
+      "back": {
+        "kind": "generic-cover",
+        "authentic": false,
+        "note": "No authentic reverse acquired. Use an explicitly labelled generic cover."
+      }
+    }
+  ]
+}

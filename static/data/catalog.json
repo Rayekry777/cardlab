@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-18",
+  "privatePreview": true,
+  "products": [
+    {
+      "id": "cardlab-topps-chrome-nba-preview",
+      "mode": "demo",
+      "datasetUrl": "/data/products/nba-visual-preview.json",
+      "version": "2026.11.18-nba-preview.1"
+    }
+  ],
+  "realReleaseManifest": "/data/current.json"
+}

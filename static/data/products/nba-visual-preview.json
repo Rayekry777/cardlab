@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 1,
+  "mode": "demo",
+  "version": "2026.11.18-nba-preview.1",
+  "preview": {
+    "privateOnly": true,
+    "publicReuseCleared": false,
+    "artwork": "publisher-promotional",
+    "probabilities": "visual-demo",
+    "back": "generic-original",
+    "sourceManifestUrl": "/previews/topps-2025-26/manifest.json"
+  },
+  "product": {
+    "id": "cardlab-topps-chrome-nba-preview",
+    "name": "2025–26 Topps Chrome",
+    "category": "basketball",
+    "brand": "Topps",
+    "series": "Chrome Basketball",
+    "season": "2025–26",
+    "language": "en",
+    "market": "local-preview",
+    "packaging": "CARDLAB-VISUAL-PREVIEW",
+    "packSize": 4,
+    "demo": true,
+    "description": "真实 Topps Chrome NBA 产品宣传卡图，仅供本地视觉预览。每包四张在样卡内独立等概率抽取，允许重复，不代表 Hobby 卡池或官方爆率。背面为明确标注的 CardLab 通用预览卡背；动态闪膜为通用视觉模拟。公开复用范围尚未确认。"
+  },
+  "cards": [
+    {
+      "id": "anthony-edwards-base",
+      "name": "Anthony Edwards",
+      "number": "151",
+      "rarity": "Base",
+      "materialId": "chrome",
+      "variantId": "anthony-edwards-base",
+      "artworkKey": "anthony-edwards-base",
+      "imageAssetId": "preview-anthony-edwards-base",
+      "backImageAssetId": "preview-back",
+      "imageKind": "real-scan",
+      "imageUrl": "/previews/topps-2025-26/anthony-edwards-base.jpg",
+      "backImageUrl": "/previews/cardlab-preview-back.svg",
+      "description": "真实产品宣传卡图；身份与卡号对照官方清单，未确认的平行版本不猜填。动态闪膜为通用视觉模拟，背面为通用预览卡背。"
+    },
+    {
+      "id": "nikola-jokic-frozenfractor",
+      "name": "Nikola Jokić",
+      "number": "25",
+      "rarity": "Base · FrozenFractor",
+      "materialId": "refractor",
+      "variantId": "nikola-jokic-frozenfractor",
+      "artworkKey": "nikola-jokic-frozenfractor",
+      "imageAssetId": "preview-nikola-jokic-frozenfractor",
+      "backImageAssetId": "preview-back",
+      "imageKind": "real-scan",
+      "imageUrl": "/previews/topps-2025-26/nikola-jokic-frozenfractor.jpg",
+      "backImageUrl": "/previews/cardlab-preview-back.svg",
+      "description": "真实产品宣传卡图；身份与卡号对照官方清单，未确认的平行版本不猜填。动态闪膜为通用视觉模拟，背面为通用预览卡背。"
+    },
+    {
+      "id": "cooper-flagg-skylight",
+      "name": "Cooper Flagg",
+      "number": "251",
+      "rarity": "Base · Skylight",
+      "materialId": "refractor",
+      "variantId": "cooper-flagg-skylight",
+      "artworkKey": "cooper-flagg-skylight",
+      "imageAssetId": "preview-cooper-flagg-skylight",
+      "backImageAssetId": "preview-back",
+      "imageKind": "real-scan",
+      "imageUrl": "/previews/topps-2025-26/cooper-flagg-skylight.jpg",
+      "backImageUrl": "/previews/cardlab-preview-back.svg",
+      "description": "真实产品宣传卡图；身份与卡号对照官方清单，未确认的平行版本不猜填。动态闪膜为通用视觉模拟，背面为通用预览卡背。"
+    },
+    {
+      "id": "ace-bailey-go-time",
+      "name": "Ace Bailey",
+      "number": "GT-20",
+      "rarity": "Go Time · Base",
+      "materialId": "chrome",
+      "variantId": "ace-bailey-go-time",
+      "artworkKey": "ace-bailey-go-time",
+      "imageAssetId": "preview-ace-bailey-go-time",
+      "backImageAssetId": "preview-back",
+      "imageKind": "real-scan",
+      "imageUrl": "/previews/topps-2025-26/ace-bailey-go-time.jpg",
+      "backImageUrl": "/previews/cardlab-preview-back.svg",
+      "description": "真实产品宣传卡图；身份与卡号对照官方清单，未确认的平行版本不猜填。动态闪膜为通用视觉模拟，背面为通用预览卡背。"
+    },
+    {
+      "id": "lamelo-ball-serenity",
+      "name": "LaMelo Ball",
+      "number": "SY-8",
+      "rarity": "Serenity · Base",
+      "materialId": "chrome",
+      "variantId": "lamelo-ball-serenity",
+      "artworkKey": "lamelo-ball-serenity",
+      "imageAssetId": "preview-lamelo-ball-serenity",
+      "backImageAssetId": "preview-back",
+      "imageKind": "real-scan",
+      "imageUrl": "/previews/topps-2025-26/lamelo-ball-serenity.jpg",
+      "backImageUrl": "/previews/cardlab-preview-back.svg",
+      "description": "真实产品宣传卡图；身份与卡号对照官方清单，未确认的平行版本不猜填。动态闪膜为通用视觉模拟，背面为通用预览卡背。"
+    },
+    {
+      "id": "cade-cunningham-ball-of-duty-blue",
+      "name": "Cade Cunningham",
+      "number": "BD-11",
+      "rarity": "Ball of Duty · Blue Refractor",
+      "materialId": "refractor",
+      "variantId": "cade-cunningham-ball-of-duty-blue",
+      "artworkKey": "cade-cunningham-ball-of-duty-blue",
+      "imageAssetId": "preview-cade-cunningham-ball-of-duty-blue",
+      "backImageAssetId": "preview-back",
+      "imageKind": "real-scan",
+      "imageUrl": "/previews/topps-2025-26/cade-cunningham-ball-of-duty-blue.jpg",
+      "backImageUrl": "/previews/cardlab-preview-back.svg",
+      "description": "真实产品宣传卡图；身份与卡号对照官方清单，未确认的平行版本不猜填。动态闪膜为通用视觉模拟，背面为通用预览卡背。"
+    },
+    {
+      "id": "allen-iverson-chrome-auto-refractor",
+      "name": "Allen Iverson",
+      "number": "TCA-AI",
+      "rarity": "Topps Chrome Autographs · Refractor",
+      "materialId": "refractor",
+      "variantId": "allen-iverson-chrome-auto-refractor",
+      "artworkKey": "allen-iverson-chrome-auto-refractor",
+      "imageAssetId": "preview-allen-iverson-chrome-auto-refractor",
+      "backImageAssetId": "preview-back",
+      "imageKind": "real-scan",
+      "imageUrl": "/previews/topps-2025-26/allen-iverson-chrome-auto-refractor.jpg",
+      "backImageUrl": "/previews/cardlab-preview-back.svg",
+      "description": "真实产品宣传卡图；身份与卡号对照官方清单，未确认的平行版本不猜填。动态闪膜为通用视觉模拟，背面为通用预览卡背。"
+    },
+    {
+      "id": "ace-bailey-chrome-auto-superfractor",
+      "name": "Ace Bailey",
+      "number": "TCAR-AB",
+      "rarity": "Topps Chrome Autographs Rookies · SuperFractor",
+      "materialId": "prism",
+      "variantId": "ace-bailey-chrome-auto-superfractor",
+      "artworkKey": "ace-bailey-chrome-auto-superfractor",
+      "imageAssetId": "preview-ace-bailey-chrome-auto-superfractor",
+      "backImageAssetId": "preview-back",
+      "imageKind": "real-scan",
+      "imageUrl": "/previews/topps-2025-26/ace-bailey-chrome-auto-superfractor.jpg",
+      "backImageUrl": "/previews/cardlab-preview-back.svg",
+      "description": "真实产品宣传卡图；身份与卡号对照官方清单，未确认的平行版本不猜填。动态闪膜为通用视觉模拟，背面为通用预览卡背。"
+    },
+    {
+      "id": "cooper-flagg-future-stars-auto",
+      "name": "Cooper Flagg",
+      "number": "FS-CF",
+      "rarity": "Future Stars Autographs",
+      "materialId": "refractor",
+      "variantId": "cooper-flagg-future-stars-auto",
+      "artworkKey": "cooper-flagg-future-stars-auto",
+      "imageAssetId": "preview-cooper-flagg-future-stars-auto",
+      "backImageAssetId": "preview-back",
+      "imageKind": "real-scan",
+      "imageUrl": "/previews/topps-2025-26/cooper-flagg-future-stars-auto.jpg",
+      "backImageUrl": "/previews/cardlab-preview-back.svg",
+      "description": "真实产品宣传卡图；身份与卡号对照官方清单，未确认的平行版本不猜填。动态闪膜为通用视觉模拟，背面为通用预览卡背。"
+    },
+    {
+      "id": "carmelo-anthony-stratospheric-auto",
+      "name": "Carmelo Anthony",
+      "number": "SM-CA",
+      "rarity": "Stratospheric Signatures",
+      "materialId": "refractor",
+      "variantId": "carmelo-anthony-stratospheric-auto",
+      "artworkKey": "carmelo-anthony-stratospheric-auto",
+      "imageAssetId": "preview-carmelo-anthony-stratospheric-auto",
+      "backImageAssetId": "preview-back",
+      "imageKind": "real-scan",
+      "imageUrl": "/previews/topps-2025-26/carmelo-anthony-stratospheric-auto.jpg",
+      "backImageUrl": "/previews/cardlab-preview-back.svg",
+      "description": "真实产品宣传卡图；身份与卡号对照官方清单，未确认的平行版本不猜填。动态闪膜为通用视觉模拟，背面为通用预览卡背。"
+    }
+  ],
+  "materials": [
+    { "id": "chrome", "name": "Chrome 通用光效", "effect": "foil", "colors": ["#dce1df"] },
+    {
+      "id": "refractor",
+      "name": "Refractor 通用光效",
+      "effect": "holo",
+      "colors": ["#a4d2ff", "#e0b8ff"]
+    },
+    { "id": "prism", "name": "Prism 通用光效", "effect": "prism", "colors": ["#d2b4ff", "#c2f0da"] }
+  ],
+  "imageAssets": [
+    {
+      "id": "preview-anthony-edwards-base",
+      "url": "/previews/topps-2025-26/anthony-edwards-base.jpg",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "sha256": "8b673a06d1eff4bf3686ad76fff399d6ae1ef1778867d16697abeb49b7e4509f",
+      "kind": "real-scan"
+    },
+    {
+      "id": "preview-nikola-jokic-frozenfractor",
+      "url": "/previews/topps-2025-26/nikola-jokic-frozenfractor.jpg",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "sha256": "50a157df4fc32e8929c3050f07f22543f108112315cf0ff3d47ad6253c3fe416",
+      "kind": "real-scan"
+    },
+    {
+      "id": "preview-cooper-flagg-skylight",
+      "url": "/previews/topps-2025-26/cooper-flagg-skylight.jpg",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "sha256": "ce031953964e6a05552740713c0fd461966a99e7bdb5406e4557f85c3369e49b",
+      "kind": "real-scan"
+    },
+    {
+      "id": "preview-ace-bailey-go-time",
+      "url": "/previews/topps-2025-26/ace-bailey-go-time.jpg",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "sha256": "1ef77bb21cf56bf5f91e88f5c151f60c42a21aeeeb2aa0327ce736a01fa38d14",
+      "kind": "real-scan"
+    },
+    {
+      "id": "preview-lamelo-ball-serenity",
+      "url": "/previews/topps-2025-26/lamelo-ball-serenity.jpg",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "sha256": "f8b011b0db5e0f91c09e607bf4ba759cfee604daa88a257fdbbee7e4bda59540",
+      "kind": "real-scan"
+    },
+    {
+      "id": "preview-cade-cunningham-ball-of-duty-blue",
+      "url": "/previews/topps-2025-26/cade-cunningham-ball-of-duty-blue.jpg",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "sha256": "060e0f1bf6040647502fffed77b77877b51a8389628f00d48e9c2af0c718969d",
+      "kind": "real-scan"
+    },
+    {
+      "id": "preview-allen-iverson-chrome-auto-refractor",
+      "url": "/previews/topps-2025-26/allen-iverson-chrome-auto-refractor.jpg",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "sha256": "be21e7f51a425dc54a84de5fd7eafd937fc9317d48e0db0a307f3ad5c46dea7e",
+      "kind": "real-scan"
+    },
+    {
+      "id": "preview-ace-bailey-chrome-auto-superfractor",
+      "url": "/previews/topps-2025-26/ace-bailey-chrome-auto-superfractor.jpg",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "sha256": "648d120df7fec0826f224d973ebd059646219b1b1ee6eed989318e3e37266db8",
+      "kind": "real-scan"
+    },
+    {
+      "id": "preview-cooper-flagg-future-stars-auto",
+      "url": "/previews/topps-2025-26/cooper-flagg-future-stars-auto.jpg",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "sha256": "1d9229d83da7f0dd59e90213e7d67d921cfc18acf8f772358f07df7dec801780",
+      "kind": "real-scan"
+    },
+    {
+      "id": "preview-carmelo-anthony-stratospheric-auto",
+      "url": "/previews/topps-2025-26/carmelo-anthony-stratospheric-auto.jpg",
+      "sourceUrl": "https://www.blowoutcards.net/images/ss/25tpchrBKbls.pdf",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "sha256": "9d4e6c5063a40fc59e8e81c554d6aad1003a8d1357db383fba80b3acbf4f7367",
+      "kind": "real-scan"
+    },
+    {
+      "id": "preview-back",
+      "url": "/previews/cardlab-preview-back.svg",
+      "sourceUrl": "/previews/",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "sha256": "bab3c61dbdc0f9d8d9974ced2138092f0f2f97660366b696285acf4a0913fa14",
+      "kind": "original-demo"
+    }
+  ],
+  "rules": {
+    "modelVersion": "authentic-art-visual-preview-v1",
+    "kind": "slot-weighted",
+    "independentPacks": true,
+    "slots": [
+      {
+        "id": "preview",
+        "label": "真实卡图视觉预览",
+        "count": 4,
+        "semantics": "weighted-card-per-slot",
+        "entries": [
+          { "cardId": "anthony-edwards-base", "weight": 1 },
+          { "cardId": "nikola-jokic-frozenfractor", "weight": 1 },
+          { "cardId": "cooper-flagg-skylight", "weight": 1 },
+          { "cardId": "ace-bailey-go-time", "weight": 1 },
+          { "cardId": "lamelo-ball-serenity", "weight": 1 },
+          { "cardId": "cade-cunningham-ball-of-duty-blue", "weight": 1 },
+          { "cardId": "allen-iverson-chrome-auto-refractor", "weight": 1 },
+          { "cardId": "ace-bailey-chrome-auto-superfractor", "weight": 1 },
+          { "cardId": "cooper-flagg-future-stars-auto", "weight": 1 },
+          { "cardId": "carmelo-anthony-stratospheric-auto", "weight": 1 }
+        ],
+        "basis": "assumed",
+        "evidenceIds": ["preview-model"]
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "id": "preview-model",
+      "title": "真实卡图视觉预览分布",
+      "type": "assumption",
+      "publisher": "CardLab",
+      "retrievedAt": "2026-11-18",
+      "excerpt": "四个卡位各自在 10 张真实宣传样卡中独立等概率抽取，允许重复；只用于验证开包与材质，不代表实体 Hobby 的完整卡池、赔率或装盒分布。",
+      "reviewStatus": "verified",
+      "productId": "cardlab-topps-chrome-nba-preview",
+      "packaging": "CARDLAB-VISUAL-PREVIEW",
+      "event": "model-assumption"
+    }
+  ],
+  "coverage": {
+    "cardsComplete": false,
+    "materialsComplete": false,
+    "packRulesComplete": false,
+    "probabilitiesComplete": false,
+    "rightsCleared": false
+  }
+}

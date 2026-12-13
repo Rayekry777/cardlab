@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CardLab · 卡面质检</title>
+<style>
+*{box-sizing:border-box} body{background:#f5f4ef;color:#202623;font:14px/1.5 system-ui;margin:0}
+header{background:#1f2825;color:white;padding:19px 4%;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+h1{font-size:19px;margin:0} header button{margin-left:auto}
+main{width:min(1400px,94%);margin:20px auto}nav,footer{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+button,select,input{padding:8px 13px;border:1px solid #cccfc8;background:white;color:#283934;font:inherit;border-radius:6px}
+button{cursor:pointer}button:hover{background:#e3efea}button:disabled{opacity:.5;cursor:auto}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;margin:18px 0}
+article{background:white;border-radius:9px;overflow:hidden;border:1px solid #dddfd9;cursor:pointer}
+article:hover{border-color:#728e81} article p{margin:10px 14px}b{float:right;color:#b74c29}b.pass{color:#236e4b}
+.pics{display:grid;grid-template-columns:1fr 1fr;background:#dddcd6;padding:12px;gap:10px;text-align:center}
+img{width:100%;aspect-ratio:5/7;object-fit:contain;display:block} small{color:#586059}
+dialog{padding:18px;width:min(96vw,1250px);border:0;border-radius:10px;background:#f5f4ef}
+dialog::backdrop{background:#121916ce}dialog img{height:62vh;cursor:zoom-in}dialog .pics{margin:14px 0}
+dialog .zoom{overflow:auto}dialog .zoom img{width:auto;height:auto;aspect-ratio:auto;cursor:zoom-out}
+#note{flex:1}#counts{margin-left:auto} p{overflow-wrap:anywhere}
+#corners{position:relative;margin:8px auto;width:fit-content;background:#111;cursor:crosshair}
+#corners img{width:auto;height:auto;max-height:70vh;max-width:80vw;aspect-ratio:auto;cursor:crosshair}
+#corners i{width:12px;height:12px;border:2px solid white;border-radius:50%;background:#c92;position:absolute;pointer-events:none;transform:translate(-50%,-50%)}
+</style>
+<header><h1>CardLab　卡面质检</h1><span id="summary"></span><button id="save">导出复核结果</button></header>
+<main><nav>
+<input id="search" type="search" placeholder="球员、版别或 #卡号">
+<select id="filter">
+<option value="">全部卡面</option><option value="pending">待处理</option><option value="edge">裁边复核</option>
+<option value="manual">四角校正</option><option value="glare">固定反光</option>
+<option value="hotspot">疑似高光</option><option value="soft">清晰度复核</option>
+<option value="effective-resolution">有效像素不足</option><option value="replace">需换源或修复</option>
+<option value="review">待复核</option><option value="pass">已通过</option></select>
+<select id="side"><option value="">正反面</option><option value="front">正面</option><option value="back">背面</option></select>
+<span id="counts"></span><button id="prev">上一页</button><button id="next">下一页</button>
+</nav><div id="list"></div>
+<small>点击卡片对照大图。硬性缺陷需换源或修复后重新出图。导出复核结果后，用项目的 data:review 命令导入，重新验证才生效。</small>
+</main>
+<dialog id="inspect"><nav><strong id="title"></strong><span id="stats"></span><button id="close">关闭</button></nav>
+<div id="view"></div><p id="issues"></p><footer><input id="note" placeholder="记录四角、姓名、卡号与光斑检查结果"><button id="crop">标记四角</button><button id="reject">退回重做</button><button id="pass">复核通过</button></footer></dialog>
+<script>
+const {faces,summary}=/*REPORT*/;
+const $=s=>document.getElementById(s), size=20, decisions={};
+const labels={pass:'通过',review:'待复核',replace:'待返工',glare:'固定反光',edge:'检查边缘',soft:'检查清晰度',hotspot:'疑似光斑','review-source':'核对源图','effective-resolution':'有效像素不足','short-edge-below-target':'短边不足','stand-in-frame':'支架入画','seller-watermark':'卖家水印','fixed-glare':'固定反光','fixed-glare-on-print':'印刷区反光','manual-reject':'复核退回'};
+let page=0,current;
+function id(f){return f.id+'/'+f.side}
+function reason(f){return [...new Set([...f.blockers,...f.flags].map(x=>labels[x]||x))].join(' · ')||'已通过当前标准'}
+function el(tag,text){const n=document.createElement(tag);n.textContent=text;return n}
+function name(f){return f.name+' · '+(f.side==='front'?'正面':'背面')}
+function pair(f,large){
+ const div=el('div','');div.className='pics';
+ const base='../../../static', dir=base+'/previews/nba-local/';
+ const original=base+f.url;
+ const url=dir+'print/'+(large?'detail':'tile')+'/'+f.key+'.webp';
+ for(const [label,path] of [['原图',original],['印刷预览',url]]){
+   const item=el('div',label), img=el('img','');img.loading='lazy';img.src=path;
+   item.append(img);div.append(item)
+ }
+ if(large) div.onclick=()=>div.classList.toggle('zoom');
+ return div
+}
+function show(f){
+ current=f;$('title').textContent=name(f)+' · '+f.id;
+ $('stats').textContent='有效短边 '+f.sourceShort+' → '+f.effective+' px　边缘清晰度 '+f.before.acutance+' → '+f.after.acutance;
+ $('view').replaceChildren(pair(f,true));$('issues').textContent=reason(f)+(f.review?'　'+f.review.note:'');
+ $('crop').textContent='标记四角';
+ $('pass').disabled=!!f.blockers.length;$('note').value=(decisions[id(f)]||f.review)?.note||'';
+ $('inspect').showModal()
+}
+$('crop').onclick=()=>{
+ const box=el('div',''),img=el('img',''),points=[];
+ box.id='corners';img.src='../../../static'+current.url;box.append(img);
+ $('view').replaceChildren(box);$('pass').disabled=true;$('crop').textContent='重新标记';
+ const order=['左上','右上','右下','左下'];
+ $('issues').textContent='请依次点选卡片左上、右上、右下、左下角。第四次点选后加入返工队列。';
+ img.onclick=e=>{
+   const b=img.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
+   const goal=[[0,0],[1,0],[1,1],[0,1]][points.length];
+   if(Math.max(Math.abs(x-goal[0]),Math.abs(y-goal[1]))>.065){
+     $('issues').textContent='请在'+order[points.length]+'角附近点选。超出 6.5% 安全范围的原图需要重新取景。';return
+   }
+   points.push([Math.round(x*10000),Math.round(y*10000)]);
+   const dot=el('i','');dot.style.left=x*100+'%';dot.style.top=y*100+'%';box.append(dot);
+   if(points.length<4){$('issues').textContent='请点选'+order[points.length]+'角';return}
+   decisions[id(current)]={key:current.key,status:'crop',corners:points,note:'重新校正实物四角'};
+   $('inspect').close();draw()
+ }
+};
+function draw(reset=false){
+ if(reset)page=0;
+ const q=$('search').value.toLowerCase().trim(),v=$('filter').value,s=$('side').value;
+ const rows=faces.filter(f=>(!s||s===f.side)&&(!q||(q.startsWith('#')?f.id.endsWith(':'+q.slice(1)):(f.id+' '+f.name).toLowerCase().includes(q)))&&
+ (!v||f.status===v||f.blockers.includes(v)||f.flags.includes(v)||(v==='pending'&&f.status!=='pass')||(v==='manual'&&f.crop.corners)));
+ $('list').replaceChildren();
+ for(const f of rows.slice(page*size,(page+1)*size)){
+  const card=el('article',''),p=el('p',name(f)),badge=el('b',decisions[id(f)]?'待导入':labels[f.status]);badge.className=f.status;
+  p.prepend(badge);card.append(p,pair(f,false),el('p',f.id+' · '+f.effective+' px'),el('p',reason(f)));
+  card.onclick=()=>show(f);$('list').append(card)
+ }
+ $('counts').textContent=rows.length+' 面　'+(page+1)+' / '+Math.max(1,Math.ceil(rows.length/size));
+ $('prev').disabled=page===0;$('next').disabled=(page+1)*size>=rows.length
+}
+$('summary').textContent=summary.total+' 面　通过 '+(summary.pass||0)+'　待复核 '+(summary.review||0)+'　待返工 '+(summary.replace||0);
+for(const key of ['search','filter','side'])$(key).oninput=()=>draw(true);
+$('next').onclick=()=>{page++;draw()};$('prev').onclick=()=>{page--;draw()};$('close').onclick=()=>$('inspect').close();
+for(const status of ['pass','reject'])$(status).onclick=()=>{
+ const note=$('note').value.trim();if(!note){$('note').focus();return}
+ decisions[id(current)]={key:current.key,status,note};$('inspect').close();draw()
+};
+$('save').onclick=()=>{
+ const a=el('a','');a.download='cardlab-review.json';
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(decisions,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+};
+draw();
+</script>
+</html>

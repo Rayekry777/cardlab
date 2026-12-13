@@ -1,0 +1,107 @@
+name: Monthly permitted-source review
+on:
+  schedule:
+    - cron: '17 2 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-r2-production
+  cancel-in-progress: false
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    # Enable only after committing a reviewed source registry and job bundle.
+    if: ${{ vars.CARDLAB_MONTHLY_ENABLED == 'true' && vars.CARDLAB_MONTHLY_MODE != 'publish' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Check explicit permitted-source configuration
+        env:
+          JOB_CONFIG: ${{ vars.CARDLAB_MONTHLY_CONFIG }}
+          SOURCE_REGISTRY: ${{ vars.CARDLAB_SOURCE_REGISTRY }}
+        run: |
+          test -n "$JOB_CONFIG" && test -f "$JOB_CONFIG" || { echo 'Set CARDLAB_MONTHLY_CONFIG to a reviewed job JSON file.'; exit 1; }
+          test -n "$SOURCE_REGISTRY" && test -f "$SOURCE_REGISTRY" || { echo 'Set CARDLAB_SOURCE_REGISTRY to a permitted source registry.'; exit 1; }
+          python -m pip install -r requirements.txt
+          python -m pipeline --sources "$SOURCE_REGISTRY" scheduled-dry-run --config "$JOB_CONFIG"
+      - name: Retain private review status only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monthly-review-reports
+          path: var/cardlab/reports
+          if-no-files-found: ignore
+          retention-days: 14
+  update:
+    if: ${{ vars.CARDLAB_MONTHLY_ENABLED == 'true' && vars.CARDLAB_MONTHLY_MODE == 'publish' }}
+    runs-on: ${{ vars.CARDLAB_MONTHLY_RUNNER || 'ubuntu-latest' }}
+    environment: production
+    env:
+      CARDLAB_DATA_DIR: ${{ vars.CARDLAB_MONTHLY_DATA_DIR }}
+      JOB_CONFIG: ${{ vars.CARDLAB_MONTHLY_CONFIG }}
+      SOURCE_REGISTRY: ${{ vars.CARDLAB_SOURCE_REGISTRY }}
+      PERSISTENT_RUNNER: ${{ vars.CARDLAB_MONTHLY_RUNNER }}
+      CARDLAB_VISION_PROTOCOL: ${{ vars.CARDLAB_VISION_PROTOCOL || 'openai-compatible' }}
+      CARDLAB_VISION_ENDPOINT: ${{ vars.CARDLAB_VISION_ENDPOINT || 'https://api.openai.com/v1' }}
+      CARDLAB_VISION_PROVIDER: ${{ vars.CARDLAB_VISION_PROVIDER || 'openai' }}
+      CARDLAB_VISION_MODEL: ${{ vars.CARDLAB_VISION_MODEL || 'gpt-6.1-terra' }}
+      CARDLAB_VISION_ALLOWED_HOSTS: ${{ vars.CARDLAB_VISION_ALLOWED_HOSTS || 'api.openai.com' }}
+      CARDLAB_VISION_API_KEY: ${{ secrets.CARDLAB_VISION_API_KEY }}
+      CARDLAB_VERIFIER_PROTOCOL: ${{ vars.CARDLAB_VERIFIER_PROTOCOL || 'openai-compatible' }}
+      CARDLAB_VERIFIER_ENDPOINT: ${{ vars.CARDLAB_VERIFIER_ENDPOINT || 'https://api.openai.com/v1' }}
+      CARDLAB_VERIFIER_PROVIDER: ${{ vars.CARDLAB_VERIFIER_PROVIDER || 'openai' }}
+      CARDLAB_VERIFIER_MODEL: ${{ vars.CARDLAB_VERIFIER_MODEL || 'gpt-6.2-sol' }}
+      CARDLAB_VERIFIER_ALLOWED_HOSTS: ${{ vars.CARDLAB_VERIFIER_ALLOWED_HOSTS || 'api.openai.com' }}
+      CARDLAB_VERIFIER_API_KEY: ${{ secrets.CARDLAB_VERIFIER_API_KEY || secrets.CARDLAB_VISION_API_KEY }}
+      CARDLAB_GENERATION_PROTOCOL: ${{ vars.CARDLAB_GENERATION_PROTOCOL || 'openai-compatible' }}
+      CARDLAB_GENERATION_ENDPOINT: ${{ vars.CARDLAB_GENERATION_ENDPOINT || 'https://api.openai.com/v1' }}
+      CARDLAB_GENERATION_PROVIDER: ${{ vars.CARDLAB_GENERATION_PROVIDER || 'openai' }}
+      CARDLAB_GENERATION_MODEL: ${{ vars.CARDLAB_GENERATION_MODEL || 'gpt-image-2.5-sunburst' }}
+      CARDLAB_GENERATION_ALLOWED_HOSTS: ${{ vars.CARDLAB_GENERATION_ALLOWED_HOSTS || 'api.openai.com' }}
+      CARDLAB_GENERATION_API_KEY: ${{ secrets.CARDLAB_GENERATION_API_KEY }}
+      CARDLAB_R2_BUCKET: ${{ vars.CARDLAB_R2_BUCKET }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Require configured private persistent update environment
+        shell: bash
+        run: |
+          test -n "$PERSISTENT_RUNNER" || { echo 'Publish mode requires CARDLAB_MONTHLY_RUNNER with persistent private storage.'; exit 1; }
+          test -n "$CARDLAB_DATA_DIR" || { echo 'Publish mode requires persistent CARDLAB_MONTHLY_DATA_DIR.'; exit 1; }
+          test -n "$JOB_CONFIG" && test -f "$JOB_CONFIG" || { echo 'Missing complete monthly update config.'; exit 1; }
+          test -n "$SOURCE_REGISTRY" && test -f "$SOURCE_REGISTRY" || { echo 'Missing permitted source registry.'; exit 1; }
+          python -m pip install -r requirements.txt
+          python -m pipeline --sources "$SOURCE_REGISTRY" monthly-update --config "$JOB_CONFIG"
+      - uses: actions/setup-node@v4
+        if: ${{ vars.CARDLAB_R2_UPLOAD_ENABLED == 'true' }}
+        with:
+          node-version: 24
+          cache: npm
+      - name: Prepare optional R2 publication
+        if: ${{ vars.CARDLAB_R2_UPLOAD_ENABLED == 'true' }}
+        shell: bash
+        run: |
+          test -n "$CARDLAB_R2_BUCKET" || { echo 'Set CARDLAB_R2_BUCKET to the actual private production bucket.'; exit 1; }
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo 'R2 publication requires Cloudflare credentials.'; exit 1; }
+          npm ci
+          npm run data:upload -- --bucket "$CARDLAB_R2_BUCKET" --data-dir "$CARDLAB_DATA_DIR/public/data" --dry-run
+      - name: Publish reviewed immutable data and switch current pointer last
+        if: ${{ vars.CARDLAB_R2_UPLOAD_ENABLED == 'true' }}
+        shell: bash
+        run: npm run data:upload -- --bucket "$CARDLAB_R2_BUCKET" --data-dir "$CARDLAB_DATA_DIR/public/data" --apply
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: monthly-update-reports
+          path: ${{ vars.CARDLAB_MONTHLY_DATA_DIR }}/reports
+          if-no-files-found: ignore
+          retention-days: 14
+# Disabled until configured. Publish mode updates the local manifest after checks;
+# optional CARDLAB_R2_UPLOAD_ENABLED also publishes public data, never private inputs.

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300" viewBox="0 0 200 300" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="reflection" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-25%" width="120%" height="150%">
+      <feGaussianBlur stdDeviation=".65 1.15"/>
+    </filter>
+  </defs>
+  <g fill="url(#reflection)" filter="url(#soft)">
+    <path opacity=".62" d="M7 20h2l1 16-2-4zm5 0h1.8l-.3 26-1.4-7zm6 0h3l-1 12-1.2 2zm12 0h2l.6 18-1.5-3z"/>
+    <path opacity=".37" d="M38 20h2l-1.6 11zm5 0h2.7L46 40l-2-7zm10 0h2l.8 13-2 6zm9 0h3l-1.6 16z"/>
+    <path opacity=".58" d="M75 20h3l-1.1 21-1.7-7zm9 0h1.6l-1 13-1.5 6zm4 0h3l-2 19zm11 0h3l-1 12z"/>
+    <path opacity=".30" d="M108 20h3l2 12-3 5zm9 0h3l.5 12-1.6 8zm6 0h2l2 14zm12 0h4l-.8 11-2.9-2z"/>
+    <path opacity=".50" d="M146 20h3l.4 20-2.4-5zm7 0h2l.8 14-1.7-2zm10 0h2l1.6 20-2-7zm10 0h2.6l1 11-2.4 4zm11 0h1.9l1.2 20-2-5zm6 0h2l.3 13-1.6-2z"/>
+  </g>
+  <path fill="#070a1b" opacity=".17" filter="url(#soft)" d="M0 279.6v-3q3-2 6-7 4 8 7 7 4-1 7-5 3 5 6 5 5-2 8-7 4 7 9 7 4 0 7-4 5 5 9 3 3 0 7-5 4 7 9 6 3-2 5-5 5 6 8 5 5-2 9-7 5 8 10 6 3-1 7-5 3 7 7 6 4-1 7-6 4 7 9 5 4-2 8-8 3 7 8 7 3 0 6-4 6 7 9 4 4-1 9-7 4 10 9 7 6-3 10-7 4 8 9 7 4-3 6-6l6 8v3z"/>
+</svg>

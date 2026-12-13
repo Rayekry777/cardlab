@@ -1,0 +1,41 @@
+{
+  "repository": "https://github.com/Lone3m-tech/prism-holo-pack",
+  "commit": "5a94862acf3c9dda65fcb928b57d31867312484f",
+  "retrievedAt": "2026-11-18",
+  "license": "MIT (source code)",
+  "sources": [
+    {
+      "path": "src/main.js",
+      "url": "https://raw.githubusercontent.com/Lone3m-tech/prism-holo-pack/5a94862acf3c9dda65fcb928b57d31867312484f/src/main.js",
+      "sha256": "c2f9289d3d577eeb4ac4166d781cea259d8b85eddbcc877e5cf6d6dd5598105c"
+    },
+    {
+      "path": "src/styles.css",
+      "url": "https://raw.githubusercontent.com/Lone3m-tech/prism-holo-pack/5a94862acf3c9dda65fcb928b57d31867312484f/src/styles.css",
+      "sha256": "716dec1ab52ae830b859ed8c20311aabf28d5bebe038009032ae5b638e37dd19"
+    },
+    {
+      "path": "src/sound.js",
+      "url": "https://raw.githubusercontent.com/Lone3m-tech/prism-holo-pack/5a94862acf3c9dda65fcb928b57d31867312484f/src/sound.js",
+      "sha256": "c10d358122aeea816f1a73309a83ac72658d4500da84071ffe7181fcaf920868"
+    },
+    {
+      "path": "LICENSE",
+      "url": "https://raw.githubusercontent.com/Lone3m-tech/prism-holo-pack/5a94862acf3c9dda65fcb928b57d31867312484f/LICENSE",
+      "sha256": "f26f254b2ed026afef999d05422a17b41abbec283b23731a66426aaaaea6a5a2"
+    }
+  ],
+  "adaptedAreas": [
+    "Damped SpringValue and 240 Hz integration",
+    "96-segment steerable tear geometry and segmented curled strip",
+    "CSS rainbow, glare and clearcoat layering",
+    "Web Audio filtered foil crackle and speed response"
+  ],
+  "excluded": [
+    "assets/brand/**",
+    "All SimpleMkt logos and stage images",
+    "Procedural character assets",
+    "Pack generation, rarity odds, pity and god-pack logic"
+  ],
+  "upstreamSnapshots": "Downloaded and verified in the system temporary directory; excluded from the application bundle."
+}

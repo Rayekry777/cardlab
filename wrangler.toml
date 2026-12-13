@@ -1,0 +1,12 @@
+name = "cardlab"
+pages_build_output_dir = "./build"
+compatibility_date = "2026-11-18"
+# Account ID and API token are supplied only through the deployment environment.
+# Uncomment only after replacing both bucket names with actual private R2 buckets.
+# [[r2_buckets]]
+# binding = "CARDLAB_ASSETS"
+# bucket_name = "YOUR_PRIVATE_PRODUCTION_BUCKET"
+#
+# [[env.preview.r2_buckets]]
+# binding = "CARDLAB_ASSETS"
+# bucket_name = "YOUR_PRIVATE_PREVIEW_BUCKET"

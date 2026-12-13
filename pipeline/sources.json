@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "local-demo",
+      "enabled": true,
+      "allowLocal": true,
+      "permissionStatus": "approved",
+      "usageBasis": "original",
+      "rightsCleared": true,
+      "permissionReference": "Operator-created demonstration artwork only; no real card scans.",
+      "allowedHosts": [],
+      "purpose": "demo"
+    },
+    {
+      "id": "nba-candidate",
+      "enabled": false,
+      "allowLocal": false,
+      "permissionStatus": "pending",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "allowedHosts": [],
+      "purpose": "real"
+    },
+    {
+      "id": "topps",
+      "enabled": false,
+      "allowLocal": false,
+      "permissionStatus": "pending",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "allowedHosts": [],
+      "purpose": "real"
+    },
+    {
+      "id": "tcdb",
+      "enabled": false,
+      "allowLocal": false,
+      "permissionStatus": "pending",
+      "usageBasis": "unknown",
+      "rightsCleared": false,
+      "allowedHosts": [],
+      "purpose": "real"
+    }
+  ]
+}

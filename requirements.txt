@@ -1,0 +1,3 @@
+# Ingest/report/database/release orchestration use Python's standard library.
+# Complete image verification requires this small decoder; absence quarantines.
+Pillow>=11,<13

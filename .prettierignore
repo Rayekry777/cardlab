@@ -1,0 +1,11 @@
+node_modules
+.svelte-kit
+build
+var
+static/demo
+static/textures
+LICENSES
+test-results
+playwright-report
+package-lock.json
+docs/nba-art-quality.json

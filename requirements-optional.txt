@@ -1,0 +1,8 @@
+# Optional --opencv / --require-ocr preparation. Install only where compatible
+# wheels exist for your Python version; core does not require these packages.
+opencv-python-headless>=4.10,<5
+numpy>=2.1,<3
+Pillow>=11,<13
+pytesseract>=0.3.13,<0.4
+# pytesseract additionally requires the separately installed Tesseract executable
+# and appropriate language data. Missing engines cause quarantine, never success.

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "status": "blocked",
+  "productId": "topps-chrome-basketball-2025-26-hobby",
+  "sku": "FGC006465-DB",
+  "name": "2025–26 Topps Chrome Basketball Hobby",
+  "facts": { "cardsPerPack": 4, "packsPerBox": 20, "baseSetCount": 299 },
+  "sourceUrl": "https://www.topps.com/products/2025-26-topps-chrome%C2%AE-basketball-hobby-box",
+  "sourceAccess": "The UK Topps product page links the verified checklist and packaging-specific odds PDFs.",
+  "candidateBaseChecklistRows": 299,
+  "approvedHobbyChecklistRows": 299,
+  "baseChecklistUrl": "/data/candidates/topps-chrome-basketball-2025-26-base-checklist.json",
+  "baseChecklistScope": "299 ordinary base identities. Additional inserts and parallels in the Hobby model are outside the base checklist.",
+  "missingBaseCardNumbers": ["226"],
+  "checklistSourceUrl": "https://ripped.topps.com/topps-chrome-basketball-2025-26-checklist/",
+  "approvedImageAssets": 0,
+  "fullHobbyVariantCount": null,
+  "officialOddsImported": true,
+  "hobbyEvidenceUrl": "/data/hobby/evidence-v1.json",
+  "blockers": [
+    "Hidden Gems and 451 Superfractors have published Hobby odds but no corresponding subject list in the official checklist",
+    "Individual card odds, eligibility of every subject in every parallel, and exact joint pack collation are unpublished",
+    "Complete display-permitted front/back artwork mappings not acquired"
+  ],
+  "note": "This research record tracks the separate public-artwork release gate. The app's frozen Hobby model uses the pack-level evidence referenced above. Missing assets never remove cards or change probabilities."
+}

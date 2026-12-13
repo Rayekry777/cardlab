@@ -1,0 +1,299 @@
+{
+  "ad84ec7c0601bcfb9df92c04e0f63e0cc5a5d83cae4d1d06a996031f64eb8337": {
+    "id": "base:45",
+    "side": "front",
+    "corners": [
+      [1, 1],
+      [329, 8],
+      [328, 454],
+      [6, 467]
+    ],
+    "reference": [335, 469]
+  },
+  "ba703f7b25835e3091779a9faf8ae8c1bca3ca607d945133f5beea39758cf3a0": {
+    "id": "base:80",
+    "side": "front",
+    "corners": [
+      [3, 5],
+      [332, 18],
+      [332, 463],
+      [3, 467]
+    ],
+    "reference": [335, 469]
+  },
+  "12989090b6aef679d562a9774680ff1cd4ee706baf8efc05b0ad103533458061": {
+    "id": "base:119",
+    "side": "front",
+    "corners": [
+      [2, 2],
+      [320, 2],
+      [330, 466],
+      [3, 466]
+    ],
+    "reference": [335, 469]
+  },
+  "816d5cf760525cf445c3cff96c6f93dbd765587876c2f6e5b11d54ad382418bb": {
+    "id": "base:151",
+    "side": "front",
+    "corners": [
+      [8, 5],
+      [332, 6],
+      [332, 461],
+      [5, 461]
+    ],
+    "reference": [335, 469]
+  },
+  "6910276544e8b08c51fe64e10f23b953f18eca28724082446a84850f6f2e7b4d": {
+    "id": "base:217",
+    "side": "front",
+    "corners": [
+      [2, 5],
+      [332, 6],
+      [332, 464],
+      [3, 466]
+    ],
+    "reference": [335, 469]
+  },
+  "feaefcc3a95eea3549a7d0ea44844299052296261cde88375c7565548c6a03e6": {
+    "id": "base:218",
+    "side": "front",
+    "corners": [
+      [3, 10],
+      [324, 10],
+      [329, 467],
+      [3, 467]
+    ],
+    "reference": [335, 469]
+  },
+  "bfbca6ea8a0e150ac5a9d13d9ebe210fe77cd2f5353c12c37656b555146ac66a": {
+    "id": "base:220",
+    "side": "front",
+    "corners": [
+      [4, 6],
+      [325, 7],
+      [330, 466],
+      [6, 463]
+    ],
+    "reference": [335, 469]
+  },
+  "ead58738b506e20b1705b1a7e221f43f1932fea6c8f6b9446d7231d8f058e818": {
+    "id": "base:244",
+    "side": "front",
+    "corners": [
+      [5, 6],
+      [332, 6],
+      [333, 464],
+      [8, 463]
+    ],
+    "reference": [335, 469]
+  },
+  "7d8a82d86bbdeae60de5158e689f497a0ed3295de13d2ab3cb45e8e2e5e05be7": {
+    "id": "base:200",
+    "side": "front",
+    "corners": [
+      [2, 5],
+      [333, 3],
+      [333, 237],
+      [2, 237]
+    ],
+    "reference": [335, 239]
+  },
+  "5c5fe0ca7c5c48f07e23de15b41c5c76a0de9448eca97ea38aa05e0925c9a583": {
+    "id": "base:201",
+    "side": "front",
+    "corners": [
+      [12, 4],
+      [331, 4],
+      [329, 463],
+      [14, 454]
+    ],
+    "reference": [335, 469]
+  },
+  "97d3958f12ac43cef0bb13ff01bf34098a2a890dd567b3a404be0239121ac90c": {
+    "id": "base:205",
+    "side": "front",
+    "corners": [
+      [10, 3],
+      [333, 2],
+      [329, 237],
+      [11, 237]
+    ],
+    "reference": [335, 239]
+  },
+  "115847e9ed15ad816ba2b0f2de56bb80cba02feaa455d6a71c6ad6722429732a": {
+    "id": "base:213",
+    "side": "front",
+    "corners": [
+      [3, 8],
+      [332, 8],
+      [331, 462],
+      [3, 465]
+    ],
+    "reference": [335, 469]
+  },
+  "929eb52cffde72a3be6f6dd477885ec608000c02b912a1a7fe23ef4f265405b5": {
+    "id": "base:219",
+    "side": "front",
+    "corners": [
+      [3, 3],
+      [332, 3],
+      [332, 459],
+      [3, 467]
+    ],
+    "reference": [335, 469]
+  },
+  "7609b132c2edfeab45e7bb4b577553da57b369acc07503279697494a629c7d03": {
+    "id": "base:222",
+    "side": "front",
+    "corners": [
+      [3, 3],
+      [325, 3],
+      [330, 466],
+      [3, 467]
+    ],
+    "reference": [335, 469]
+  },
+  "96dc1f0ae86e7c16b0f2737194a801bdd6736de8d2de00bf309940057d1e8026": {
+    "id": "base:223",
+    "side": "front",
+    "corners": [
+      [5, 4],
+      [332, 3],
+      [333, 467],
+      [6, 465]
+    ],
+    "reference": [335, 469]
+  },
+  "9e67ce47c4d1dd166ec86456b8d9c605da4aa4591c275904650cd27403a137a9": {
+    "id": "base:232",
+    "side": "front",
+    "corners": [
+      [3, 4],
+      [332, 3],
+      [329, 465],
+      [4, 465]
+    ],
+    "reference": [335, 469]
+  },
+  "c0a77f518e96361af31728056769f10cb9d0fe4f1d5bc0269cc12b2bd3d169fc": {
+    "id": "base:17",
+    "side": "front",
+    "corners": [
+      [9, 10],
+      [250, 1],
+      [238, 178],
+      [4, 179]
+    ],
+    "reference": [253, 181]
+  },
+  "0042dbf7718c3fba3d1dd877823be11b3ce7e3a8b172fe0a295406784b0e36b3": {
+    "id": "base:56",
+    "side": "front",
+    "corners": [
+      [2, 2],
+      [251, 3],
+      [248, 351],
+      [2, 352]
+    ],
+    "reference": [253, 354]
+  },
+  "b599a7157c2331e55489866d364c3134002dab5b06403e186ba6cbc0939683f2": {
+    "id": "base:90",
+    "side": "front",
+    "corners": [
+      [2, 2],
+      [251, 2],
+      [250, 351],
+      [3, 351]
+    ],
+    "reference": [253, 354]
+  },
+  "510ab18bf7ab0e5637d0bc6f3db40634c57bedc1cd6226a39bc6b474a8e34279": {
+    "id": "base:113",
+    "side": "front",
+    "corners": [
+      [2, 2],
+      [250, 3],
+      [251, 352],
+      [2, 351]
+    ],
+    "reference": [253, 354]
+  },
+  "1ef1184bf738a04f865dcfd55e44f6710f6272b31170e58bee8479637d8b6da3": {
+    "id": "base:152",
+    "side": "front",
+    "corners": [
+      [3, 3],
+      [250, 6],
+      [250, 349],
+      [10, 351]
+    ],
+    "reference": [253, 354]
+  },
+  "4cfa709284710ef4207bb1a77d2979611d898d47ab369863db422af29fb07a9c": {
+    "id": "base:170",
+    "side": "front",
+    "corners": [
+      [3, 2],
+      [250, 4],
+      [251, 352],
+      [10, 351]
+    ],
+    "reference": [253, 354]
+  },
+  "2b70a2c82493222b1200e2908e25b4cef961706982c3aae63b0879279176d5d4": {
+    "id": "base:178",
+    "side": "front",
+    "corners": [
+      [2, 4],
+      [251, 2],
+      [251, 351],
+      [3, 350]
+    ],
+    "reference": [253, 354]
+  },
+  "dd8334b1daf5d29f37fa756aeee6190c4de44db2c1dd2757d15af48140890a50": {
+    "id": "base:179",
+    "side": "front",
+    "corners": [
+      [3, 2],
+      [251, 3],
+      [251, 350],
+      [5, 351]
+    ],
+    "reference": [253, 354]
+  },
+  "14b7aca1fe85252b0aec3547a3f0624b1f4bc9715535370cff9afad2b6d4706f": {
+    "id": "base:183",
+    "side": "front",
+    "corners": [
+      [2, 2],
+      [251, 7],
+      [251, 351],
+      [2, 351]
+    ],
+    "reference": [253, 354]
+  },
+  "93cd550e62df2841e53b5064df77a1b6c7de024473f32114fbe722ebb646e3a8": {
+    "id": "base:227",
+    "side": "front",
+    "corners": [
+      [2, 2],
+      [251, 3],
+      [251, 351],
+      [3, 351]
+    ],
+    "reference": [253, 354]
+  },
+  "1571c12269e6c90459dcb4f53bf79451e448c4e9c69a1f16efb49cb84d386d04": {
+    "id": "base:230",
+    "side": "front",
+    "corners": [
+      [4, 5],
+      [246, 3],
+      [248, 351],
+      [6, 350]
+    ],
+    "reference": [253, 354]
+  }
+}

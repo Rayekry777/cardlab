@@ -1,0 +1,39 @@
+{
+  "version": "chrome-2025-26-hobby.d63c903f.152e0e3e.v1",
+  "sku": "FGC006465-DB",
+  "product": {
+    "url": "https://uk.topps.com/products/2025-26-topps-chrome%C2%AE-basketball-hobby-box",
+    "cardsPerPack": 4,
+    "packsPerBox": 20
+  },
+  "checklist": {
+    "url": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025-26_Topps_Chrome_Basketball_Checklist.pdf?v=1763392799",
+    "linkingPage": "https://ripped.topps.com/topps-chrome-basketball-2025-26-checklist/",
+    "sha256": "d63c903fd5609901be188aca3424830c50d4e75c5dca77cf7c4ca1d98abac955",
+    "pages": 28,
+    "baseCards": 299,
+    "missingBaseNumbers": ["226"]
+  },
+  "odds": {
+    "url": "https://cdn.shopify.com/s/files/1/0739/2015/1805/files/2025-26_Topps_Chrome_Basketball_Odds.pdf?v=1787931110",
+    "sha256": "152e0e3ecae7eab0f2d01256e608401d88981860fd99ceaf8f57902bc1a19398",
+    "pages": 13,
+    "column": "NBA-CHROME 2025-26 HTA HOBBY DISTRIBUTOR",
+    "nonEmptyRows": 208,
+    "unlistedChecklistMembership": ["451 Superfractors", "Hidden Gems"]
+  },
+  "model": {
+    "version": "hobby-pack-marginals-v1",
+    "units": "Non-base ratios give the per-pack rate for each named event, not individual player odds.",
+    "publishedBase": "3:1",
+    "totalPublishedRate": 4.406445811019129,
+    "modeledBaseExpectation": 2.593554188980871,
+    "assumptions": [
+      "The named special events describe distinct printed variants. Each keeps its published pack frequency. Rounded published rates and the approximate Base ratio do not sum to four cards.",
+      "Randomized systematic sampling over the special events and four interchangeable Base intervals always fills four places. All-base and multi-hit packs are possible. Topps does not publish this joint distribution.",
+      "Each matched event samples uniformly from its printed checklist section. A subject appearing in a checklist need not have been manufactured in every parallel. Exact individual odds are not published.",
+      "Ordinary Base cards in a pack have distinct numbers. Packs are independent and do not implement box guarantees.",
+      "Events with no checklist membership retain their odds and are shown by category without inventing an individual card or equating a redemption with its underlying card."
+    ]
+  }
+}
