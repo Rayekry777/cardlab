@@ -76,7 +76,16 @@ async function digest(value: string) {
 }
 // The portable edition keeps the visible cutout but never its hidden background or editor history.
 async function printable(p: Design): Promise<Design> {
-  const { hand, mask, subtract: _subtract, ...out } = p;
+  const {
+    hand,
+    mask,
+    subtract: _subtract,
+    referenceBack: _reference,
+    original: _original,
+    aiLayers: _ai,
+    ...out
+  } = p;
+  if (!p.layered) delete out.background;
   const ink = hand ?? mask;
   if (!ink || !p.source || !p.layered) return { ...out, mask: ink };
   const [photo, matte] = await Promise.all([loadImage(p.source), loadImage(ink)]);
@@ -101,7 +110,7 @@ export async function exportFile(scope: Scope, data: Workspace, item?: Design | 
   const content = JSON.stringify(payload);
   if (content.length > 220_000_000) throw Error('本地备份超过可导入大小，请拆分导出');
   const file = new Blob(
-    [JSON.stringify({ format: 'CardLab', version: 2, hash: await digest(content), payload })],
+    [JSON.stringify({ format: 'CardLab', version: 3, hash: await digest(content), payload })],
     { type: 'application/json' },
   );
   const a = document.createElement('a');
@@ -115,12 +124,22 @@ const color = (x: string) => /^#[a-f0-9]{6}$/i.test(x);
 const media = (x?: string) =>
   x === undefined ||
   (typeof x === 'string' &&
-    x.length < 32_000_000 &&
+    x.length < 34_000_000 &&
     /^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(x));
 const within = (x: number, min: number, max: number) => Number.isFinite(x) && x >= min && x <= max;
 export function checkDesign(p: Design) {
   if (
     !validId(p.id) ||
+    (p.aiLayers !== undefined &&
+      (!p.aiLayers ||
+        typeof p.aiLayers !== 'object' ||
+        Array.isArray(p.aiLayers) ||
+        Object.entries(p.aiLayers).some(
+          ([k, v]) =>
+            !['source', 'background', 'texture', 'back'].includes(k) ||
+            typeof v !== 'string' ||
+            !/^[a-f0-9]{64}$/.test(v),
+        ))) ||
     (p.edition !== undefined && !/^[a-zA-Z0-9_:-]{1,128}$/.test(p.edition)) ||
     ![p.name, p.number, p.caption, p.group].every(
       (s) => typeof s === 'string' && s.length <= 100,
@@ -133,7 +152,17 @@ export function checkDesign(p: Design) {
     !color(p.finish.tint) ||
     !Number.isInteger(p.series) ||
     !templates[p.series] ||
-    ![p.source, p.back, p.mask, p.hand, p.foil, p.texture].every(media) ||
+    ![
+      p.source,
+      p.original,
+      p.referenceBack,
+      p.background,
+      p.back,
+      p.mask,
+      p.hand,
+      p.foil,
+      p.texture,
+    ].every(media) ||
     ![p.finish.depth, p.finish.roughness, p.finish.gloss, p.finish.relief].every((v) =>
       within(v, 0, 1),
     ) ||
@@ -216,7 +245,7 @@ export async function previewImport(file: File, current: Workspace) {
   }
   const a: Contents = envelope.payload;
   if (
-    envelope.version !== 2 ||
+    ![2, 3].includes(envelope.version) ||
     envelope.format !== 'CardLab' ||
     !['card', 'pack', 'backup'].includes(a.scope) ||
     envelope.hash !== (await digest(JSON.stringify(a)))
@@ -237,6 +266,9 @@ export async function previewImport(file: File, current: Workspace) {
     const sources = new Set(
       [...a.data.projects, ...a.data.published].flatMap((p) => [
         p.source,
+        p.original,
+        p.referenceBack,
+        p.background,
         p.back,
         p.mask,
         p.hand,

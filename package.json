@@ -1,12 +1,20 @@
 {
   "name": "cardlab",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.17"
   },
   "scripts": {
+    "data:masters": "python -m pipeline.masters",
+    "qa:report": "npm run data:faces && npm run qa:decode && node scripts/face-report.mjs",
+    "qa:faces": "npm run qa:report && node scripts/audit-faces.mjs --strict",
+    "qa:agent": "node scripts/agent-proof.mjs",
+    "qa:review": "node scripts/review-proof.mjs && node scripts/pilot-summary.mjs",
+    "qa:decode": "python -m pipeline.face_check",
+    "data:faces": "node scripts/audit-faces.mjs",
+    "ai:bridge": "python -m pipeline.bridge",
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "build:admin": "vite build --mode admin",

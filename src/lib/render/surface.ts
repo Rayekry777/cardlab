@@ -63,7 +63,7 @@ function createRenderer() {
     image?: HTMLImageElement,
   ) => {
     if (gl.isContextLost()) return false;
-    const w = [0, 160, 256, 384, 576][level],
+    const w = [0, 160, 288, 448, 800][level],
       h = Math.round(w * aspect);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;

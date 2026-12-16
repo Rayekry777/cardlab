@@ -6,6 +6,8 @@ import { cardInstanceAt } from './card-instances';
 import { checklistFace } from './experience/checklist-face';
 import type { CardSideArt, CollectionCard, ExperienceCard } from './experience/types';
 import { baseParallelIds, hobbyBaseCards, hobbyProduct } from './hobby';
+import { withTemporarySides } from './cards/temporary';
+import { referenceKey, checklist } from './cards/manifest';
 import preview from './data/nba-private-art.json';
 import cleared from './data/nba-public-art.json';
 
@@ -22,6 +24,8 @@ type Face = Pick<
   | 'inkMaskUrl'
   | 'textureUrl'
   | 'backUrl'
+  | 'masterUrl'
+  | 'backMasterUrl'
   | 'frontPrintUrl'
   | 'backPrintUrl'
   | 'galleryTileUrl'
@@ -72,6 +76,7 @@ function addAssets(cards: Face[], publicDisplay: boolean, imageKind: string): vo
       };
       Object.assign(card, {
         frontUrl: asset.frontUrl,
+        masterUrl: asset.masterUrl,
         foilMaskUrl: asset.foilMaskUrl,
         inkMaskUrl: asset.inkMaskUrl,
         textureUrl: asset.textureUrl,
@@ -90,6 +95,7 @@ function addAssets(cards: Face[], publicDisplay: boolean, imageKind: string): vo
     if (asset.backUrl) {
       Object.assign(card, {
         backUrl: asset.backUrl,
+        backMasterUrl: asset.backMasterUrl,
         backPrintUrl: asset.backPrintUrl,
         backWidth: asset.backWidth,
         backHeight: asset.backHeight,
@@ -117,38 +123,76 @@ for (const face of faces.values())
 // Catalogue rows without a team can only use a unique, exact name in Rock Stars.
 const named = new Map<string, Face | null>();
 const inserts = new Map<string, Face>();
-const insertKey = (c: ExperienceCard) =>
-  [seriesByVariant.get(c.id.split(':')[0]), c.number, playerKey(c)].join('|');
+const insertKey = referenceKey;
 for (const base of players.values()) named.set(base.name, named.has(base.name) ? null : base);
 for (const card of faces.values()) {
   const variant = card.id.split(':')[0];
-  if (seriesByVariant.get(variant) === variant && card.frontUrl && card.inkMaskUrl)
+  if (
+    (seriesByVariant.get(variant) === variant || variant === 'base-card-image-variation') &&
+    card.frontUrl
+  )
     inserts.set(insertKey(card), card);
 }
 export function templateSource(card: ExperienceCard): ExperienceCard | undefined {
   const direct = players.get(playerKey(card));
   const group = seriesByVariant.get(card.id.split(':')[0]);
-  if (group === 'base-cards' || direct?.inkMaskUrl) return direct;
+  if (group === 'base-cards')
+    return players.get(playerKey(card))?.number === card.number ? direct : undefined;
+  const seriesSource = inserts.get(insertKey(card));
+  if (seriesSource) return seriesSource;
+  if (group === 'base-card-variations') return undefined;
   if (group === 'rock-stars' && !card.team) {
     const base = named.get(card.name);
     if (base?.inkMaskUrl) return { ...base, team: card.team };
   }
-  return inserts.get(insertKey(card)) ?? direct;
+  return direct;
 }
 // Keep original scan metadata separate from simulated visuals.
-let updates = new Map<string, ExperienceCard>();
+let updates = new Map<string, { art: ExperienceCard; front: boolean; back: boolean }>();
 export async function localEditions() {
   if (import.meta.env.MODE === 'public') return;
   const { readLocal } = await import('./studio/store');
   const { renderDesign } = await import('./studio/project');
   const list = await readLocal<import('./studio/project').Design[]>('official-designs');
-  updates = new Map((list ?? []).map((item) => [item.id, renderDesign(item)]));
+  updates = new Map(
+    (list ?? []).map((item) => [
+      item.id,
+      {
+        art: renderDesign(item),
+        front: !!(item.aiLayers?.source || item.aiLayers?.background),
+        back: !!item.back,
+      },
+    ]),
+  );
 }
 export function displayCard(face: ExperienceCard): ExperienceCard {
-  const override = updates.get(face.id);
-  const actual = faces.get(face.id) ?? face;
+  return withTemporarySides(resolveArtwork(face));
+}
+export function catalogProof(face: ExperienceCard) {
+  return withTemporarySides(resolveArtwork(face, true));
+}
+function resolveArtwork(face: ExperienceCard, proof = false): ExperienceCard {
+  const update = proof ? undefined : updates.get(face.id);
+  const override = update?.art;
+  const original = faces.get(face.id) ?? face;
+  const actual =
+    update?.back && override?.name === original.name && override?.number === original.number
+      ? {
+          ...original,
+          backUrl: override.backUrl,
+          backSimulated: true,
+          backArt: undefined,
+          backMasterUrl: undefined,
+          backPrintUrl: undefined,
+          backPreviewUrl: undefined,
+          backTileUrl: undefined,
+          backThumbnailUrl: override.backUrl,
+          backWidth: undefined,
+          backHeight: undefined,
+        }
+      : original;
   if (override && override.name === actual.name && override.number === actual.number) {
-    if (actual.frontUrl)
+    if (actual.frontUrl && !update?.front)
       return {
         ...actual,
         finish: override.finish,
@@ -159,6 +203,16 @@ export function displayCard(face: ExperienceCard): ExperienceCard {
     return {
       ...actual,
       ...override,
+      frontPrintUrl: undefined,
+      masterUrl: undefined,
+      galleryPreviewUrl: undefined,
+      galleryTileUrl: undefined,
+      frontArt: undefined,
+      sourceUrl: undefined,
+      backUrl: actual.backUrl,
+      backArt: actual.backArt,
+      backWidth: actual.backWidth,
+      backHeight: actual.backHeight,
       id: actual.id,
       subtitle: actual.subtitle,
       team: actual.team,
@@ -267,7 +321,7 @@ export function roomEntries(holdings: CollectedCard[], simulate = false): Collec
       return;
     }
     entries.set(face.id, {
-      ...(simulate ? displayCard(face) : face),
+      ...face,
       team: face.team,
       group: face.id.startsWith('base:') ? 'base' : 'special',
       owned,
@@ -279,5 +333,10 @@ export function roomEntries(holdings: CollectedCard[], simulate = false): Collec
     if (item.mode === 'real' && item.productId === hobbyProduct.id)
       add(edition(item.card), item.count);
   }
+  if (simulate)
+    for (const c of checklist()) {
+      if (entries.has(c.id)) continue;
+      entries.set(c.id, { ...c, group: c.id.startsWith('base:') ? 'base' : 'special', owned: 0 });
+    }
   return [...entries.values()];
 }

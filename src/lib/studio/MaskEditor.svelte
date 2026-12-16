@@ -44,8 +44,8 @@
     void (async () => {
       const img = base ? await loadImage(base) : null;
       if (stopped) return;
-      c.width = 500;
-      c.height = 700;
+      c.width = 1000;
+      c.height = 1400;
       if (img) ctx().drawImage(img, 0, 0, c.width, c.height);
       working = false;
       untrack(mark);
@@ -67,9 +67,9 @@
       y = ((e.clientY - box.top) / box.height) * surface.height;
     g.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
     g.strokeStyle = '#fff';
-    g.lineWidth = brush * 2;
+    g.lineWidth = brush * 4;
     g.lineCap = 'round';
-    g.filter = soft ? 'blur(' + soft + 'px)' : 'none';
+    g.filter = soft ? 'blur(' + soft * 2 + 'px)' : 'none';
     if (begin) {
       g.beginPath();
       g.moveTo(x - 0.01, y);

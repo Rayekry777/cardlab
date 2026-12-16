@@ -31,8 +31,8 @@ export function segment(image: HTMLImageElement | HTMLCanvasElement) {
   const pending = queue.then(async () => {
     const engine = await (model ??= start());
     const c = document.createElement('canvas');
-    c.width = 320;
-    c.height = Math.round((320 * image.height) / image.width);
+    c.width = 768;
+    c.height = Math.round((c.width * image.height) / image.width);
     const ctx = c.getContext('2d', { willReadFrequently: true })!;
     engine.onResults((r) => ctx.drawImage(r.segmentationMask, 0, 0, c.width, c.height));
     await engine.send({ image });

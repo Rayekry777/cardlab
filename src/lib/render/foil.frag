@@ -29,7 +29,7 @@ void main(){
   facet=.27*sin(line*2.3); relief=.35*sin(line*tau); engraving=pow(.5+.5*cos(line*tau),6.);
  }else if(mode==5){
   vec2 c=fract(cell*.72)-.5;
-  float theta=atan(c.y,c.x)+length(c)*6.;
+  float theta=atan(c.y,c.x+1e-6)+length(c)*6.+dot(tilt,vec2(1.1,-.5));
   facet=.56*cos(theta);relief=.35*sin(theta*14.);engraving=.4+.4*cos(theta*26.);
  }
  vec2 normal=vec2(relief,facet)*response.z;
@@ -43,21 +43,30 @@ void main(){
  float axis=dot(v,normalize(vec2(.88,.48)));
  float rough=response.y;
  float stripe=exp(-axis*axis/(.018+rough*.14));
- float spec=exp(-dot(v,v)/(.014+rough*.22));
+ // Soft rectangular emitter reflected by a rough microfacet normal.
+ vec3 N=normalize(vec3(normal*.65,1.));
+ vec3 V=normalize(vec3(tilt*.75,1.));
+ vec3 L=normalize(vec3(p*1.65+light*.52,1.));
+ float nh=max(dot(N,normalize(L+V)),0.);
+ float a2=max(.014,rough*rough*.55);
+ float denom=nh*nh*(a2-1.)+1.;
+ float spec=clamp(a2*a2/(denom*denom),0.,1.);
+ float fresnel=.05+.95*pow(1.-clamp(dot(N,V),0.,1.),5.);
  float sheen=pow(max(0.,1.-abs(axis)*.92),3.)+ .4*exp(-pow(abs(axis-.68),2.)*20.);
  float angle=dot(p,vec2(.73,-.42))+dot(tilt,vec2(-.81,.56))+facet*.68;
  vec3 iridescent=spectrum(angle+.16*sin(p.y*5.+tilt.x));
  float groove=detail>1?fine*(.5+.5*sin(uv.y*900.+facet*34.)):0.;
  float sparkle=0.;
- if(detail>=3){
+ if(detail>=3 && (mode==5||mode==6)){
    vec2 q=uv*vec2(94.,133.);
    float r=noise(floor(q));
    sparkle=smoothstep(.975,1.,r)*pow(max(0.,1.-length(fract(q)-.5)*2.),3.)*stripe;
  }
- vec3 metal=mix(tint,iridescent,mode==4?.14:(mode==0?.37:.78));
+ vec3 metal=mix(tint,iridescent,mode==4?.14:(mode==0?.035:.78));
+ if(mode==0)metal=mix(metal,vec3(.945,.962,1.),.78);
  if(mode==5)metal=mix(metal,vec3(1.,.64,.11),.63);
  float energy=.12+sheen*.36+stripe*.74+spec*.56+engraving*.21+groove*.045;
- vec3 linear=metal*energy+vec3(spec*.44+engraving*.13+sparkle*1.6);
+ vec3 linear=metal*energy+vec3(spec*(.33+fresnel)+engraving*.13+sparkle*1.3);
  vec3 radiance=pow(clamp(linear,0.,1.),vec3(.45455));
  pixel=vec4(radiance,clamp(response.x*(.28+stripe*.52+spec*.28+sparkle+.2*abs(facet)),0.,.95));
 }

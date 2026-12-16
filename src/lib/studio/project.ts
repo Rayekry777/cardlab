@@ -19,7 +19,11 @@ export interface Design {
   series: number;
   color: string;
   source?: string;
+  original?: string;
+  background?: string;
+  aiLayers?: Partial<Record<'background' | 'source' | 'texture' | 'back', string>>;
   back?: string;
+  referenceBack?: string;
   mask?: string;
   hand?: string;
   subtract?: string;
@@ -64,7 +68,7 @@ export function newDesign(n = 1): Design {
   };
 }
 export function renderDesign(p: Design): ExperienceCard {
-  const bg = background(p.series, p.color, !p.source);
+  const bg = p.background ?? background(p.series, p.color, !p.source);
   const compound = !!p.source && p.layered;
   const portrait = p.source && !p.layered;
   const ink = p.hand ?? p.mask;
@@ -73,10 +77,12 @@ export function renderDesign(p: Design): ExperienceCard {
     name: p.name,
     number: p.number,
     team: '原创',
+    sourceId: p.edition,
     subtitle: p.caption,
     material: p.finish.kind === 0 ? 'chrome' : p.finish.kind === 1 ? 'refractor' : 'prism',
     frontUrl: portrait ? p.source : bg,
-    backUrl: p.back ?? reversePlate(p.series, p.name, p.caption, p.number, p.color),
+    backUrl:
+      p.back ?? p.referenceBack ?? reversePlate(p.series, p.name, p.caption, p.number, p.color),
     layerUrl: compound ? p.source : undefined,
     layerMask: compound ? ink : undefined,
     transform: compound ? { x: p.x, y: p.y, zoom: p.zoom } : undefined,
@@ -97,6 +103,14 @@ export async function loadImage(url: string) {
   await img.decode();
   return img;
 }
+export function originalData(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
 export async function preparePhoto(source: File | string, fit = true) {
   if (
     typeof source !== 'string' &&
@@ -109,9 +123,13 @@ export async function preparePhoto(source: File | string, fit = true) {
     if (img.width * img.height > 52_000_000) throw Error('原图过大，请使用较小尺寸');
     const canvas = document.createElement('canvas'),
       ctx = canvas.getContext('2d')!;
-    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
-    canvas.width = fit ? 1000 : Math.round(img.width * scale);
-    canvas.height = fit ? 1400 : Math.round(img.height * scale);
+    const scale = Math.min(1, 4200 / Math.max(img.width, img.height));
+    const short = Math.min(
+      3000,
+      Math.max(1000, Math.floor(Math.min(img.width, (img.height * 5) / 7) / 5) * 5),
+    );
+    canvas.width = fit ? short : Math.round(img.width * scale);
+    canvas.height = fit ? (short * 7) / 5 : Math.round(img.height * scale);
     const cover = Math.max(canvas.width / img.width, canvas.height / img.height);
     ctx.drawImage(
       img,

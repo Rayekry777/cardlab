@@ -1,9 +1,14 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import HoloCard from '../experience/HoloCard.svelte';
+  import type { ExperienceCard } from '../experience/types';
+  import { appState } from '../app-state.svelte';
   import Icon from './Icon.svelte';
 
   let {
     src,
+    master,
+    composite,
     title,
     side,
     preview,
@@ -14,6 +19,8 @@
     onclose,
   }: {
     src: string;
+    master?: string;
+    composite?: ExperienceCard;
     title: string;
     side: string;
     preview?: string;
@@ -32,6 +39,21 @@
   let naturalWidth = $state(untrack(() => printWidth ?? 0)),
     naturalHeight = $state(untrack(() => printHeight ?? 0));
   let decoded = $state(false);
+  let high = $state(untrack(() => !!master && !showRaw));
+  const selected = $derived(high && master ? master : src);
+  $effect(() => {
+    if (!composite) return;
+    const image = new Image();
+    image.onload = () => {
+      naturalWidth = image.naturalWidth;
+      naturalHeight = image.naturalHeight;
+      decoded = true;
+    };
+    image.src = selected;
+    return () => {
+      image.onload = null;
+    };
+  });
   let zoom = $state(1),
     x = $state(0),
     y = $state(0);
@@ -153,6 +175,17 @@
 >
   <header>
     <strong>{title}</strong><span>{side}</span>
+    {#if master && !showRaw}<button
+        class="compare"
+        onclick={() => {
+          decoded = false;
+          failed = false;
+          high = !high;
+          zoomTo(1);
+        }}
+      >
+        {high ? '标准' : '高清母版'}
+      </button>{/if}
     {#if ontoggle}
       <button class="compare" onclick={ontoggle}>{showRaw ? '返回校正图' : '查看原图'}</button>
     {/if}
@@ -174,24 +207,47 @@
     style:--print-x={x + 'px'}
     style:--print-y={y + 'px'}
   >
-    {#if !decoded && preview}<img src={preview} aria-hidden="true" alt="" draggable="false" />{/if}
-    {#if failed}
-      <p>原图加载失败。<a href={src} target="_blank" rel="noreferrer">打开图片文件 ↗</a></p>
+    {#if composite}
+      <div class="composition">
+        <HoloCard
+          card={{
+            ...composite,
+            frontPrintUrl: high ? (master ?? src) : src,
+            layerUrl: composite.layerMasterUrl ?? composite.layerUrl,
+          }}
+          interactive={false}
+          reducedMotion
+          foilEnabled={appState.foil}
+        />
+      </div>
     {:else}
-      <img
-        {src}
-        alt={title + ' ' + side}
-        draggable="false"
-        decoding="async"
-        style:opacity={decoded ? 1 : 0}
-        onload={(e) => {
-          const image = e.currentTarget as HTMLImageElement;
-          naturalWidth = image.naturalWidth;
-          naturalHeight = image.naturalHeight;
-          decoded = true;
-        }}
-        onerror={() => (failed = true)}
-      />
+      {#if !decoded && preview}<img
+          src={preview}
+          aria-hidden="true"
+          alt=""
+          draggable="false"
+        />{/if}
+      {#if failed}
+        <p>原图加载失败。<a href={src} target="_blank" rel="noreferrer">打开图片文件 ↗</a></p>
+      {:else}
+        <img
+          src={selected}
+          alt={title + ' ' + side}
+          draggable="false"
+          decoding="async"
+          style:opacity={decoded ? 1 : 0}
+          onload={(e) => {
+            const image = e.currentTarget as HTMLImageElement;
+            naturalWidth = image.naturalWidth;
+            naturalHeight = image.naturalHeight;
+            decoded = true;
+          }}
+          onerror={() => {
+            if (high) high = false;
+            else failed = true;
+          }}
+        />
+      {/if}
     {/if}
   </div>
   <footer>
@@ -269,6 +325,7 @@
   .viewport:active {
     cursor: grabbing;
   }
+  .viewport .composition,
   .viewport img {
     width: var(--print-w);
     height: var(--print-h);

@@ -12,7 +12,7 @@ try {
   const { displayCard, openingFace } = await vite.ssrLoadModule('/src/lib/nba-catalog.ts');
   const { initialReveal } = await vite.ssrLoadModule('/src/lib/experience/reveal.ts');
   const release = JSON.parse(readFileSync('src/lib/hobby/data/v1.json', 'utf8'));
-  const blank = () => ({ total: 0, photo: 0, parallel: 0, template: 0, placeholder: 0 });
+  const blank = () => ({ total: 0, photo: 0, parallel: 0, template: 0, record: 0, placeholder: 0 });
   const groups = Object.fromEntries(
     Object.keys(release.groups).map((key) => [
       key,
@@ -45,7 +45,7 @@ try {
       if (event.id === 'base' && face.frontUrl)
         playerMasks.set(name + '|' + team, !!face.inkMaskUrl);
       tally(checklist, face);
-      if (tally(groups[group], face) === 'placeholder') {
+      if (['record', 'placeholder'].includes(tally(groups[group], face))) {
         const reason =
           playerMasks.get(name + '|' + team) === false ? 'missingMask' : 'missingSource';
         groups[group][reason]++;
@@ -72,7 +72,7 @@ try {
         .length
     ]++;
     if (kinds.every((k) => k === 'photo')) allOriginal++;
-    if (!kinds.includes('placeholder')) allPictured++;
+    if (!kinds.includes('placeholder') && !kinds.includes('record')) allPictured++;
   }
   const report = {
     release: hobbyDatasetVersion,

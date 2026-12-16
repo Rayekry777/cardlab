@@ -19,6 +19,12 @@ export interface ExperienceCard {
   frontUrl?: string;
   backUrl?: string;
   /** Inspection renders of the verified originals. */
+  sourceId?: string;
+  backSimulated?: boolean;
+  masterUrl?: string;
+  backMasterUrl?: string;
+  layerPreviewUrl?: string;
+  layerMasterUrl?: string;
   frontPrintUrl?: string;
   backPrintUrl?: string;
   thumbnailUrl?: string;

@@ -7,7 +7,7 @@ const xml = (value: string) =>
 const svg = (body: string) =>
   'data:image/svg+xml;charset=utf-8,' +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 980" width="700" height="980">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 980" width="2100" height="2940">' +
       body +
       '</svg>',
   );
@@ -191,10 +191,12 @@ export function simulated(c: ExperienceCard, base?: ExperienceCard): ExperienceC
   if (!group) return c;
   const t = groups.indexOf(group);
   const source = base.frontPrintUrl ?? base.galleryPreviewUrl ?? base.frontUrl;
-  if (t === 0) {
+  const seriesMaster =
+    t > 0 && c.number === base.number && seriesByVariant.get(base.id.split(':')[0]) === group;
+  if (t === 0 || seriesMaster) {
     if (
       c.number !== base.number ||
-      base.id !== 'base:' + c.number ||
+      (!seriesMaster && base.id !== 'base:' + c.number) ||
       c.id.split(':')[1] !== c.number
     )
       return c;
@@ -202,6 +204,8 @@ export function simulated(c: ExperienceCard, base?: ExperienceCard): ExperienceC
       ...c,
       derivedVisual: true,
       imageKind: 'parallel',
+      sourceId: base.id,
+      masterUrl: base.masterUrl,
       frontUrl: base.frontUrl,
       frontPrintUrl: base.frontPrintUrl,
       thumbnailUrl: base.thumbnailUrl,
@@ -224,6 +228,9 @@ export function simulated(c: ExperienceCard, base?: ExperienceCard): ExperienceC
     ...c,
     derivedVisual: true,
     imageKind: 'template',
+    sourceId: base.id,
+    layerPreviewUrl: base.galleryTileUrl ?? base.thumbnailUrl,
+    layerMasterUrl: base.masterUrl,
     frontUrl: bg,
     thumbnailUrl: bg,
     layerUrl: source,
@@ -231,7 +238,7 @@ export function simulated(c: ExperienceCard, base?: ExperienceCard): ExperienceC
     overlayUrl: plate(t, c.name, c.subtitle, c.number, color),
     foilMaskUrl: fullMask,
     finish: { ...mat, tint: color, depth: 0.78, kind: mat.kind || 2 },
-    width: 700,
-    height: 980,
+    width: 2100,
+    height: 2940,
   };
 }

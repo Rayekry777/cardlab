@@ -190,9 +190,13 @@
   let isDemo = $derived(/demo/i.test(card.imageKind ?? ''));
   let variant = $derived(card.id.split(':')[0]);
   const optical = $derived(materialOf(card));
-  const depth = $derived(systemReduced || reducedMotion || quality.level === 1 ? 0 : optical.depth);
-  const dx = $derived(yaw * depth * 0.23);
-  const dy = $derived(-pitch * depth * 0.19);
+  const depth = $derived(
+    systemReduced || reducedMotion || quality.level === 1
+      ? 0
+      : optical.depth * (quality.level === 2 ? 0.45 : quality.level === 3 ? 0.8 : 1),
+  );
+  const dx = $derived(yaw * depth * 0.145);
+  const dy = $derived(-pitch * depth * 0.12);
   let foilMask = $derived(
     card.foilMaskUrl ?? (isDemo ? '/textures/cardlab-demo-foil-mask.svg' : nbaFoilMask(card.id)),
   );
@@ -345,7 +349,7 @@
   style:--lift-x={dx + '%'}
   style:--lift-y={dy + '%'}
   style:--finish-tint={optical.tint}
-  class:simulated={!!card.derivedVisual}
+  class:simulated={card.imageKind === 'parallel'}
   class:compact
   class:stage
   class:concealed
@@ -400,7 +404,7 @@
         >
           {#if !concealed || card.frontUrl}{@render frontArtwork()}{/if}
           {#if !concealed && frontImage}
-            {#if card.derivedVisual}<span class="tint"></span>{/if}
+            {#if card.imageKind === 'parallel'}<span class="tint"></span>{/if}
             <span class="foil-field" aria-hidden="true">
               {#if foilEnabled && face && quality.level > 1 && !stage && (!tableSize || tracking || !(systemReduced || reducedMotion))}
                 <Optics
@@ -439,7 +443,9 @@
                 draggable="false"
                 src={card.overlayUrl}
               />{/if}
-            {#if card.derivedVisual}<small class="simulation-label">模拟效果</small>{/if}
+            {#if card.derivedVisual && card.imageKind !== 'record'}<small class="simulation-label">
+                临时模拟
+              </small>{/if}
             {#if card.frontArt?.treatment === 'ai-restored'}<small class="art-note">
                 AI 修复
               </small>{/if}
@@ -467,6 +473,11 @@
               onerror={() => failImage(url)}
             />
           {/key}
+          {#if card.backSimulated && !card.backUrl?.startsWith('data:image/svg+xml')}<small
+              class="simulation-label"
+            >
+              临时模拟
+            </small>{/if}
           {#if card.backArt?.treatment === 'ai-restored'}<small class="art-note">
               AI 修复
             </small>{/if}
@@ -670,13 +681,13 @@
     mask: var(--foil-mask) center/100% 100%;
     background: var(--finish-tint);
     mix-blend-mode: color;
-    opacity: 0.88;
+    opacity: 0.68;
   }
   .simulated .card-image {
     filter: saturate(1.06) contrast(1.05);
   }
   .hero-layer {
-    clip-path: inset(-15% -10% 0 -10%);
+    clip-path: inset(0);
     mask-size: 100% 100%;
     mask-mode: alpha;
     z-index: 5;
@@ -696,7 +707,7 @@
     overflow: visible;
   }
   .layered .card-front {
-    clip-path: inset(-6% -3% 0 -3% round 2%);
+    clip-path: inset(0 round 2%);
   }
   .layered .card-image {
     border-radius: inherit;
@@ -779,6 +790,9 @@
         #c38df562 40%,
         transparent 100%
       );
+  }
+  .chrome .foil-field {
+    --spectrum: linear-gradient(var(--light-axis), transparent 25%, #e2edfb 48%, transparent 64%);
   }
   .gold .foil-field,
   .superfractor .foil-field {

@@ -13,7 +13,9 @@ export function collectionResults(cards: CollectionCard[], view: CollectionView,
   for (const card of cards) {
     if (
       (view === 'owned' && !card.owned) ||
-      (view === 'images' && !card.frontUrl && !card.backUrl) ||
+      (view === 'images' &&
+        (!card.frontUrl || card.derivedVisual) &&
+        (!card.backUrl || card.backSimulated)) ||
       ((view === 'base' || view === 'special') && card.group !== view)
     )
       continue;

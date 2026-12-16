@@ -33,7 +33,11 @@ export function materialOf(c: Pick<ExperienceCard, 'id' | 'material' | 'finish'>
               ? 1
               : 0;
   const ink: Record<string, string> = {
-    gold: '#ffaa31',
+    gold: '#efaf46',
+    superfractor: '#ffd77e',
+    blacklight: '#a389ff',
+    raywave: '#c2d6ea',
+    orangeade: '#fea849',
     blue: '#338dff',
     red: '#ff345a',
     teal: '#00dfcd',
@@ -47,9 +51,9 @@ export function materialOf(c: Pick<ExperienceCard, 'id' | 'material' | 'finish'>
   };
   return {
     kind,
-    gloss: kind ? 0.95 : 0.67,
-    roughness: kind ? 0.27 : 0.48,
-    relief: 0.62,
+    gloss: kind === 5 ? 0.95 : kind ? 0.84 : 0.55,
+    roughness: [0.54, 0.26, 0.23, 0.31, 0.32, 0.18, 0.39][kind],
+    relief: [0.1, 0.21, 0.53, 0.44, 0.35, 0.72, 0.57][kind],
     depth: 0,
     tint:
       v

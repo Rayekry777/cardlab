@@ -115,6 +115,17 @@ test('the print viewer magnifies the physical back, pans and returns to the same
   const loupe = page.getByRole('dialog', { name: '原图放大检视' });
   const scan = loupe.getByRole('img');
   const print = localPrintAsset(flagg!.backUrl!, 'detail');
+  const index = resolve('static/previews/nba-local/masters/index.json');
+  if (
+    existsSync(index) &&
+    Object.values(JSON.parse(readFileSync(index, 'utf8')) as Record<string, { face: string }>).some(
+      (r) => r.face === 'base:251/back',
+    )
+  ) {
+    await expect(scan).toHaveAttribute('src', /\/masters\/[a-f0-9]{64}\.webp$/);
+    await loupe.getByRole('button', { name: '标准', exact: true }).click();
+    await expect(scan).toHaveAttribute('src', print);
+  }
   if (print !== flagg!.backUrl) {
     await expect(scan).toHaveAttribute('src', print);
     await expect(scan).toHaveJSProperty('naturalWidth', 1000);

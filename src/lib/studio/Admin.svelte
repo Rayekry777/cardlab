@@ -50,7 +50,7 @@
           ? '已发布'
           : projects.some((x) => x.edition === card.id)
             ? '待复核'
-            : !card.frontUrl
+            : !card.frontUrl || card.imageKind === 'record'
               ? '缺图'
               : card.derivedVisual
                 ? '模拟'
@@ -84,13 +84,19 @@
       if (!remove) next.push({ ...chosen, id, updated: Date.now() });
       await writeAdmin(next, list);
       list = next;
-      notice(remove ? '已恢复默认展示' : '已发布至本地卡池 · 刷新开包台生效');
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bus = new BroadcastChannel('cardlab-pack-table');
+        bus.postMessage('art');
+        bus.close();
+      }
+      notice(remove ? '已恢复默认展示' : '已发布至本地卡池 · 开包台已收到更新通知');
     } catch (e) {
       notice(String(e));
     }
   }
   async function copyCard(card: typeof original, index: number) {
-    const source = card.layerUrl ?? card.frontPrintUrl ?? card.frontUrl;
+    const source =
+      card.layerMasterUrl ?? card.layerUrl ?? card.masterUrl ?? card.frontPrintUrl ?? card.frontUrl;
     if (!source) throw Error('此版别无图，请先在制卡页导入');
     const p = newDesign();
     const mask = card.layerMask ?? card.inkMaskUrl;
@@ -105,7 +111,15 @@
       series: index,
       layered: !!card.layerUrl,
       label: !!card.layerUrl,
-      source: await preparePhoto(source),
+      source: await preparePhoto(source, !!card.layerUrl),
+      ...(card.backUrl && !card.backSimulated
+        ? {
+            referenceBack: await preparePhoto(
+              card.backMasterUrl ?? card.backPrintUrl ?? card.backUrl,
+              false,
+            ),
+          }
+        : {}),
       mask: local,
       finish: materialOf(card),
       tier: revealTier(card.id.split(':')[0], policy),
@@ -142,6 +156,8 @@
 
 <div class="wrap admin">
   <h1>本机管理工作台</h1>
+  {#if import.meta.env.DEV}{#await import('./Review.svelte') then module}<module.default
+      />{/await}{/if}
   <p>配置正式版别的本地演出与模拟图层。抽取概率保持不变，实拍图按现有审核管线导入。</p>
   <div class="layout">
     <section class="panel">
@@ -217,7 +233,10 @@
         </select>
       </label>
       <div class="sample"><HoloCard card={renderDesign(chosen)} /></div>
-      <p>检查姓名、卡号、边缘和文字后发布。缺图时应用模拟卡面，已有实拍时仅应用材质和分区。</p>
+      <p>
+        检查姓名、卡号、边缘和文字后发布。缺图时应用模拟卡面，已有实拍默认仅应用材质和分区。采用 AI
+        正面或自定义背图后，对应面以临时模拟展示。
+      </p>
       <button class="primary" onclick={() => publish()}>确认并发布</button>
       {#if existing}<button onclick={() => publish(true)}>移除覆盖</button>{/if}
     </section>

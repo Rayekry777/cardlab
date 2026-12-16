@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { materialOf } from '../render/material';
   import CardInspector from './CardInspector.svelte';
   import type { CollectionCard } from '../experience/types';
   import { collectionResults, type CollectionView } from './collection';
@@ -20,11 +21,13 @@
       : qualityReports['../data/nba-local-quality.json'];
   let {
     entries,
+    resolveCard = (c: CollectionCard) => c,
     loading = false,
     error = '',
     onretry,
     onclose,
   }: {
+    resolveCard?: (c: CollectionCard) => CollectionCard;
     entries: CollectionCard[];
     loading?: boolean;
     error?: string;
@@ -49,12 +52,14 @@
   let filtered = $derived(collectionResults(entries, view, search));
   let pages = $derived(Math.max(1, Math.ceil(filtered.length / pageSize)));
   let currentPage = $derived(Math.min(pages, page));
-  let visible = $derived(filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize));
+  let visible = $derived(
+    filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize).map(resolveCard),
+  );
   let showGrid = $derived(visible.some((card) => card.frontUrl || card.backUrl));
   let base = $derived(entries.filter((card) => card.group === 'base'));
   let ownedBase = $derived(base.filter((card) => card.owned > 0).length);
-  let picturedBase = $derived(base.filter((card) => card.frontUrl).length);
-  let backedBase = $derived(base.filter((card) => card.backUrl).length);
+  let picturedBase = $derived(base.filter((card) => card.frontUrl && !card.derivedVisual).length);
+  let backedBase = $derived(base.filter((card) => card.backUrl && !card.backSimulated).length);
   let publicFronts = $derived(base.filter((card) => card.frontArt?.publicDisplay).length);
   let publicBacks = $derived(base.filter((card) => card.backArt?.publicDisplay).length);
   let restoredFronts = $derived(
@@ -64,10 +69,10 @@
     base.filter((card) => card.backArt?.treatment === 'ai-restored').length,
   );
   let picturedSpecial = $derived(
-    entries.filter((card) => card.group === 'special' && (card.frontUrl || card.backUrl)).length,
+    entries.filter((card) => card.group === 'special' && (card.frontArt || card.backArt)).length,
   );
   let currentIndex = $derived(filtered.findIndex((card) => card.id === selected));
-  let current = $derived(filtered[currentIndex]);
+  let current = $derived(filtered[currentIndex] ? resolveCard(filtered[currentIndex]) : undefined);
   onMount(() => {
     const opener = document.activeElement;
     room.showModal();
@@ -205,11 +210,16 @@
                   />
                 {:else if card.frontUrl || card.backUrl}<span class="missing">点击查看原图</span>
                 {:else}<span class="missing">暂无正面图</span>{/if}
+                {#if card.imageKind === 'parallel' && card.foilMaskUrl}<span
+                    class="finish"
+                    style:--tint={materialOf(card).tint}
+                    style:mask-image={'url("' + card.foilMaskUrl + '")'}
+                  ></span>{/if}
                 {#if card.layerUrl}<img
                     class="superposed"
                     loading="lazy"
                     style:mask-image={card.layerMask ? 'url("' + card.layerMask + '")' : undefined}
-                    src={card.layerUrl}
+                    src={card.layerPreviewUrl ?? card.layerUrl}
                     alt=""
                   />{/if}
                 {#if card.overlayUrl}<img
@@ -218,7 +228,7 @@
                     src={card.overlayUrl}
                     alt=""
                   />{/if}
-                {#if card.derivedVisual}<small class="sim-tag">模拟</small>{/if}
+                {#if card.derivedVisual}<small class="sim-tag">临时模拟</small>{/if}
                 {#if card.owned > 0}<span class="owned">
                     <Icon name="check" size={12} />{card.owned}
                   </span>{/if}
@@ -326,11 +336,20 @@
 {/if}
 
 <style>
-  .tile-art .superposed {
+  .tile-art .finish {
+    background: linear-gradient(125deg, var(--tint), transparent 45%, var(--tint) 75%);
+    mix-blend-mode: color;
+    opacity: 0.64;
+    pointer-events: none;
+  }
+  .tile-art .superposed,
+  .tile-art .finish {
     position: absolute;
+    margin: auto;
     inset: 0;
-    width: 100%;
-    height: 100%;
+    width: auto;
+    aspect-ratio: 5/7;
+    height: 89%;
     mask-size: 100% 100%;
   }
   .sim-tag {

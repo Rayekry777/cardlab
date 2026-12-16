@@ -28,6 +28,8 @@ docs/nba-base-artwork.csv
 *.clbackup
 *.clpack
 *.clcard
+*.cltask
+*.clresult
 *.bak
 *.orig
 *.tmp

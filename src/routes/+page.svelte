@@ -201,7 +201,12 @@
     }, 900);
     if ('BroadcastChannel' in window) {
       channel = new BroadcastChannel('cardlab-pack-table');
-      channel.onmessage = syncTab;
+      channel.onmessage = async (e) => {
+        if (e.data === 'art' && catalog) {
+          await catalog.localEditions();
+          catalog = { ...catalog };
+        } else syncTab();
+      };
     }
     window.addEventListener('focus', syncTab);
     document.addEventListener('visibilitychange', syncTab);
@@ -281,6 +286,7 @@
 
 {#if collectionOpen}
   <CollectionRoom
+    resolveCard={(c) => (!catalog ? c : { ...c, ...catalog.displayCard(c), team: c.team })}
     {entries}
     loading={!catalog}
     error={collectionError}

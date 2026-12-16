@@ -117,11 +117,32 @@ export function galleryDisplayPlugin(): Plugin {
             if (side.glare === 'interfering' && side.display) glare.add(side.display.url);
           }
         }
+        const hd = join(root, 'static/previews/nba-local/masters/index.json');
+        if (!publicBuild) this.addWatchFile(hd);
+        const masters: Record<string, { hash: string; face: string }> =
+          !publicBuild && existsSync(hd) ? JSON.parse(readFileSync(hd, 'utf8')) : {};
+        function master(url: string | undefined, id: string) {
+          if (!url) return;
+          const key =
+            url.match(/\/([0-9a-f]{64})\./)?.[1] ??
+            (url.startsWith('/previews/topps-') &&
+            !url.includes('..') &&
+            existsSync(join(root, 'static', url))
+              ? createHash('sha256')
+                  .update(readFileSync(join(root, 'static', url)))
+                  .digest('hex')
+              : '');
+          const entry = masters[key];
+          if (entry?.face === id && /^[a-f0-9]{64}$/.test(entry.hash))
+            return '/previews/nba-local/masters/' + entry.hash + '.webp';
+        }
         const cards = data.cards.map((sourceCard) => {
           const card = galleryDisplayRecord(sourceCard);
           if (publicBuild) return card;
           return {
             ...card,
+            masterUrl: master(card.frontUrl, card.id + '/front'),
+            backMasterUrl: master(card.backUrl, card.id + '/back'),
             inkMaskUrl: card.inkMaskUrl ?? localMask(root, card.frontUrl),
             photographedGlare: card.frontUrl && glare.has(card.frontUrl) ? true : undefined,
             backPhotographedGlare: card.backUrl && glare.has(card.backUrl) ? true : undefined,

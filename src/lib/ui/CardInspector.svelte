@@ -62,6 +62,7 @@
   let original = $derived(back ? displayedCard.backUrl : displayedCard.frontUrl);
   let print = $derived(back ? displayedCard.backPrintUrl : displayedCard.frontPrintUrl);
   let raw = $state(false);
+  let master = $derived(before ? undefined : back ? card.backMasterUrl : card.masterUrl);
   let source = $derived(art?.sourceUrl);
 
   onMount(() => {
@@ -136,7 +137,7 @@
           card={displayedCard}
           foilEnabled={appState.foil && !before}
           showBack={back}
-          activationLabel={`${card.name}，${back ? (card.backUrl ? '实物卡背' : '不透明卡套') : '正面'}，点击翻面`}
+          activationLabel={`${card.name}，${back ? (card.backSimulated ? '临时模拟卡背' : card.backUrl ? '实物卡背' : '不透明卡套') : '正面'}，点击翻面`}
           onactivate={turn}
         />
       </div>
@@ -194,8 +195,13 @@
       </div>
     </div>
     <section class="details">
-      {#if card.derivedVisual}<strong>
-          模拟效果 · {card.imageKind === 'template' ? '系列模板' : '基础母版'}
+      {#if back && card.backSimulated}<strong>临时模拟 · 背面待核实</strong>
+      {:else if !back && card.derivedVisual}<strong>
+          临时模拟 · {card.imageKind === 'template'
+            ? '系列模板'
+            : card.imageKind === 'record'
+              ? '待补图'
+              : '共享母版'}
         </strong>{/if}
       {#if card.stamp}<b>模拟印号 {card.stamp}</b>{/if}
       <p class="series">{card.id.startsWith('base:') ? '基础卡' : '平行与特卡'} · #{card.number}</p>
@@ -296,6 +302,13 @@
 {#if zoomed && original}
   {#key raw}
     <PrintLoupe
+      composite={!back &&
+      !raw &&
+      !before &&
+      (card.layerUrl || card.overlayUrl || card.derivedVisual)
+        ? card
+        : undefined}
+      {master}
       src={raw ? original : (print ?? original)}
       preview={raw || !print
         ? back

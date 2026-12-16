@@ -4,6 +4,8 @@
   import HoloCard from '../experience/HoloCard.svelte';
   import { finishes } from '../render/material';
   import { renderDesign, preparePhoto, detect, newDesign, type Design } from './project';
+  import Assist from './Assist.svelte';
+  import { originalData } from './project';
   import MaskEditor from './MaskEditor.svelte';
   let {
     projects,
@@ -98,6 +100,7 @@
           });
           const data = {
             source: src,
+            original: await originalData(f),
             mask: matte,
             hand: undefined,
             foil: undefined,
@@ -280,6 +283,7 @@
       >
         恢复系列卡背
       </button>{/if}
+    {#key p.id}<Assist {p} {patch} {notice} />{/key}
     {#if !advanced}<p>
         上传图片后在本机自动提取人物。选择系列和工艺即可制卡，切换专业精修可调整人物边缘、文字与反光分区。
       </p>{/if}
