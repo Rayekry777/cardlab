@@ -14,8 +14,8 @@ jobs:
     # Enable only after committing a reviewed source registry and job bundle.
     if: ${{ vars.CARDLAB_MONTHLY_ENABLED == 'true' && vars.CARDLAB_MONTHLY_MODE != 'publish' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
       - name: Check explicit permitted-source configuration
@@ -29,7 +29,7 @@ jobs:
           python -m pipeline --sources "$SOURCE_REGISTRY" scheduled-dry-run --config "$JOB_CONFIG"
       - name: Retain private review status only
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: monthly-review-reports
           path: var/cardlab/reports
@@ -66,8 +66,8 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
       - name: Require configured private persistent update environment
@@ -79,7 +79,7 @@ jobs:
           test -n "$SOURCE_REGISTRY" && test -f "$SOURCE_REGISTRY" || { echo 'Missing permitted source registry.'; exit 1; }
           python -m pip install -r requirements.txt
           python -m pipeline --sources "$SOURCE_REGISTRY" monthly-update --config "$JOB_CONFIG"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         if: ${{ vars.CARDLAB_R2_UPLOAD_ENABLED == 'true' }}
         with:
           node-version: 24
@@ -96,7 +96,7 @@ jobs:
         if: ${{ vars.CARDLAB_R2_UPLOAD_ENABLED == 'true' }}
         shell: bash
         run: npm run data:upload -- --bucket "$CARDLAB_R2_BUCKET" --data-dir "$CARDLAB_DATA_DIR/public/data" --apply
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: monthly-update-reports

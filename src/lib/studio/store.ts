@@ -11,7 +11,7 @@ export interface Workspace {
   events: EventRecord[];
 }
 export const empty = (): Workspace => ({ projects: [], published: [], batches: [], events: [] });
-export type Snapshot = { data: Workspace; version: number };
+export type Snapshot = { data: Workspace; version: number; writeId?: string };
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 export function readLocal<T>(key: string): Promise<T | undefined> {
   return openDatabase().then(
@@ -51,7 +51,7 @@ function commit(tx: IDBTransaction, state: Snapshot) {
       tx.abort();
       return;
     }
-    s.put({ data: state.data, version: state.version + 1 }, 'workspace');
+    s.put({ ...state, version: state.version + 1 }, 'workspace');
     s.put(state.version + 1, 'revision');
   };
 }
@@ -179,20 +179,68 @@ export function checkDesign(p: Design) {
   )
     throw Error('工程字段或资源不合法');
 }
+function verifyDraft(draft: Draft) {
+  if (
+    !Array.isArray(draft.included) ||
+    !draft.included.every(validId) ||
+    !media(draft.rules.cover) ||
+    !color(draft.rules.color) ||
+    !Array.isArray(draft.rules.slots) ||
+    draft.rules.slots.some((x) => !x || typeof x.group !== 'string')
+  )
+    throw Error('规则草稿不兼容');
+}
+
+// Keep only the editable pack rules in this tab while IndexedDB is still writing.
+const pendingKey = 'cardlab:studio:pending-rules';
+export function forgetPendingRules() {
+  try {
+    sessionStorage.removeItem(pendingKey);
+  } catch {
+    // Private browsing may disable session storage. IndexedDB remains authoritative.
+  }
+}
+
+export function rememberRules(draft: Draft, version: number, writing?: string, starter?: string) {
+  try {
+    sessionStorage.setItem(pendingKey, JSON.stringify({ draft, version, writing, starter }));
+    return true;
+  } catch {
+    forgetPendingRules();
+    return false;
+  }
+}
+
+export function recoverRules(
+  snapshot: Snapshot | undefined,
+  projects: Design[],
+): Draft | undefined {
+  try {
+    const raw = sessionStorage.getItem(pendingKey);
+    if (!raw) return;
+    const { draft, version, writing, starter } = JSON.parse(raw);
+    // A previous edit in this same tab can finish between the last keystroke and reload.
+    const ownWrite =
+      writing && snapshot && snapshot.writeId === writing && snapshot.version === version + 1;
+    if (version !== (snapshot?.version ?? 0) && !ownWrite) {
+      forgetPendingRules();
+      return;
+    }
+    verifyDraft(draft);
+    if (!snapshot && starter && projects.length === 1) {
+      draft.included = draft.included.map((id: string) => (id === starter ? projects[0].id : id));
+    }
+    return draft;
+  } catch {
+    forgetPendingRules();
+  }
+}
+
 function verifyWorkspace(w: Workspace) {
   for (const list of [w.projects, w.published, w.batches, w.events])
     if (!Array.isArray(list) || new Set(list.map((x) => x.id)).size !== list.length)
       throw Error('文件包含重复编号');
-  if (
-    w.draft &&
-    (!Array.isArray(w.draft.included) ||
-      !w.draft.included.every(validId) ||
-      !media(w.draft.rules.cover) ||
-      !color(w.draft.rules.color) ||
-      !Array.isArray(w.draft.rules.slots) ||
-      w.draft.rules.slots.some((x) => !x || typeof x.group !== 'string'))
-  )
-    throw Error('规则草稿不兼容');
+  if (w.draft) verifyDraft(w.draft);
   for (const p of [...w.projects, ...w.published]) checkDesign(p);
   const ids = new Set(w.published.map((p) => p.id));
   const events = new Map(w.events.map((e) => [e.id, e]));

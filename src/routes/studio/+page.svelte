@@ -8,6 +8,9 @@
     empty,
     readLocal,
     save,
+    rememberRules,
+    recoverRules,
+    forgetPendingRules,
     previewImport,
     exportFile,
     type Workspace,
@@ -29,6 +32,7 @@
   let inspection = $state.raw<Design>(),
     reverse = $state(false);
   let version = 0,
+    writing: string | undefined,
     dirty = $state(false),
     timer: ReturnType<typeof setTimeout>,
     toast: ReturnType<typeof setTimeout>,
@@ -53,8 +57,15 @@
   }
   function commit(next: Workspace) {
     const promise = queue.then(async () => {
-      await save({ version, data: next });
+      writing = crypto.randomUUID();
+      try {
+        await save({ version, data: next, writeId: writing });
+      } finally {
+        writing = undefined;
+      }
       version++;
+      if (next.draft === data.draft) forgetPendingRules();
+      else if (data.draft) rememberRules(data.draft, version);
       if (data === next) dirty = false;
       error = '';
     });
@@ -67,9 +78,17 @@
   async function flush() {
     clearTimeout(timer);
     await queue;
-    if (dirty) await commit(data);
+    while (dirty) await commit(data);
   }
   function edit(next: Workspace) {
+    if (next.draft !== data.draft) {
+      if (!next.draft) forgetPendingRules();
+      else {
+        const starter = !version && next.projects.length === 1 ? next.projects[0].id : undefined;
+        if (!rememberRules(next.draft, version, writing, starter))
+          notice('临时存储不可用，请等保存完成后再刷新');
+      }
+    }
     data = next;
     dirty = true;
     clearTimeout(timer);
@@ -122,6 +141,11 @@
         };
       }
       selected = data.projects[0].id;
+      const recovered = recoverRules(w, data.projects);
+      if (recovered) {
+        edit({ ...data, draft: recovered });
+        notice('已恢复上次未写完的卡包规则');
+      }
       ready = true;
     } catch (e) {
       error = String(e);

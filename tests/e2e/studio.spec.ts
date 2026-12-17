@@ -46,6 +46,47 @@ test('hybrid opening persists each default face and credits a single pack', asyn
     expect((await savedState(page)).openings).toHaveLength(1);
   }
 });
+test('reload during an unfinished IndexedDB write recovers only the pending pack rules', async ({
+  page,
+}) => {
+  await page.goto('/studio/');
+  await page.getByLabel('卡片名称').fill('Midnight');
+  await button(page, '卡包规则').click();
+  await expect(page.getByLabel('卡包名称')).toBeVisible();
+  // Keep the real transaction open until the document unloads, even on a fast machine.
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const request = put.call(this, value, key);
+      if (this.name === 'studio' && key === 'revision') {
+        IDBObjectStore.prototype.put = put;
+        const deadline = performance.now() + 10000;
+        const keepOpen = () => {
+          if (performance.now() < deadline) this.get('revision').onsuccess = keepOpen;
+        };
+        keepOpen();
+        document.documentElement.dataset.pendingWrite = 'yes';
+      }
+      return request;
+    };
+  });
+  await page.getByLabel('卡包名称').fill('Orbit');
+  await button(page, '制卡').click();
+  await expect(page.locator('html')).toHaveAttribute('data-pending-write', 'yes');
+  await expect(page.getByLabel('卡包名称')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('卡片名称')).toHaveValue('Midnight');
+  await button(page, '卡包规则').click();
+  await expect(page.getByLabel('卡包名称')).toHaveValue('Orbit');
+  await button(page, '制卡').click();
+  await expect(page.getByLabel('卡片名称')).toBeVisible();
+  expect(
+    await page.evaluate(() => sessionStorage.getItem('cardlab:studio:pending-rules')),
+  ).toBeNull();
+  await page.reload();
+  await button(page, '卡包规则').click();
+  await expect(page.getByLabel('卡包名称')).toHaveValue('Orbit');
+});
 test('finite issue, draft restoration, trial isolation and fresh browser backup', async ({
   page,
   browser,
@@ -59,6 +100,7 @@ test('finite issue, draft restoration, trial isolation and fresh browser backup'
   await page.getByLabel('每盒包数').fill('1');
   await page.getByLabel('卡包名称').fill('Orbit');
   await button(page, '制卡').click();
+  await expect(page.getByLabel('卡片名称')).toHaveValue('Midnight');
   await page.reload();
   await button(page, '卡包规则').click();
   await expect(page.getByLabel('卡包名称')).toHaveValue('Orbit');
