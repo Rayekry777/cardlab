@@ -40,6 +40,8 @@ type Face = Pick<
   | 'galleryPreviewUrl'
   | 'photographedGlare'
   | 'backPhotographedGlare'
+  | 'referenceOnly'
+  | 'backReferenceOnly'
   | 'baseReference'
   | 'sourceUrl'
   | 'imageKind'
@@ -87,6 +89,7 @@ function addAssets(cards: Face[], publicDisplay: boolean, imageKind: string): vo
         galleryPreviewUrl: asset.galleryPreviewUrl,
         galleryTileUrl: asset.galleryTileUrl,
         photographedGlare: asset.photographedGlare,
+        referenceOnly: asset.referenceOnly,
         imageKind,
         sourceUrl: provenance.sourceUrl,
         frontArt: provenance,
@@ -103,6 +106,7 @@ function addAssets(cards: Face[], publicDisplay: boolean, imageKind: string): vo
         backPreviewUrl: asset.backPreviewUrl,
         backTileUrl: asset.backTileUrl,
         backPhotographedGlare: asset.backPhotographedGlare,
+        backReferenceOnly: asset.backReferenceOnly,
         backArt: asset.backArt,
       });
     }

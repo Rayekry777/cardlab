@@ -1,5 +1,5 @@
 import source from './foil.frag?raw';
-import type { Finish } from './material';
+import { opticalSize, type Finish } from './material';
 const vertex = `#version 300 es
 out vec2 uv;
 void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=vec2(p.x,1.-p.y);gl_Position=vec4(p*2.-1.,0.,1.);}`;
@@ -38,10 +38,13 @@ function createRenderer() {
     tilt: loc('tilt'),
     tint: loc('tint'),
     engraved: loc('engraved'),
+    gilt: loc('gilt'),
   };
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   let last = '';
   canvas.addEventListener('webglcontextlost', (e) => {
@@ -60,17 +63,18 @@ function createRenderer() {
     y: number,
     level: number,
     aspect: number,
+    width: number,
     image?: HTMLImageElement,
   ) => {
     if (gl.isContextLost()) return false;
-    const w = [0, 160, 288, 448, 800][level],
-      h = Math.round(w * aspect);
+    const { w, h } = opticalSize(width, aspect, window.devicePixelRatio, level);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
       gl.viewport(0, 0, w, h);
     }
     gl.uniform1i(locations.mode, mat.kind);
+    gl.uniform1i(locations.gilt, Number(!!mat.gold || mat.kind === 4 || mat.kind === 5));
     gl.uniform1i(locations.detail, level);
     gl.uniform1f(locations.aspect, aspect);
     gl.uniform3f(locations.response, mat.gloss, mat.roughness, mat.relief);

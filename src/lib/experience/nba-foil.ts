@@ -32,6 +32,45 @@ const foilPanels: Record<string, string> = {
   'sky-write-signatures-refractor-black:SWS-VW': 'M3 21L30 17L24 25L3 32z M72 40L98 28V38L78 47z',
 };
 
+// Artwork has a fixed print size. Optical masks instead occupy the complete
+// CSS image viewport, including when a horizontal face flips to a vertical back.
+const maskSvg = (body: string) =>
+  'data:image/svg+xml;charset=utf-8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">' +
+      body +
+      '</svg>',
+  );
+export const fullMask = maskSvg('<rect width="100" height="100" fill="white"/>');
+// The query is evaluated inside the SVG, against the card, independent of
+// the device orientation. On wide prints feather the chrome into the photo
+// along the side rails and the lower name ribbon, keeping the centre clear.
+export const stockFoil = maskSvg(`
+  <style>
+    .wide { display: none }
+    @media (orientation: landscape) { .wide { display: inline } .tall { display: none } }
+  </style>
+  <defs>
+    <linearGradient id="rails">
+      <stop offset=".025" stop-color="white"/>
+      <stop offset=".066" stop-color="white" stop-opacity="0"/>
+      <stop offset=".932" stop-color="white" stop-opacity="0"/>
+      <stop offset=".974" stop-color="white"/>
+    </linearGradient>
+    <linearGradient id="caps" x2="0" y2="1">
+      <stop offset=".034" stop-color="white"/>
+      <stop offset=".095" stop-color="white" stop-opacity="0"/>
+      <stop offset=".843" stop-color="white" stop-opacity="0"/>
+      <stop offset=".94" stop-color="white"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" fill="white" opacity=".48"/>
+  <path class="tall" fill="white" fill-rule="evenodd" d="M0 0H100V100H0Z M7 8.163H93V85.408H7Z"/>
+  <g class="wide">
+    <rect width="100" height="100" fill="url(#rails)"/>
+    <rect width="100" height="100" fill="url(#caps)"/>
+  </g>`);
+
 function makeMask(panel: string): string {
   // Feather the transition from chrome plating into printed ink. In particular a
   // broad reflected strip must not turn into a hard rectangular overlay on faces.
@@ -45,10 +84,48 @@ function makeMask(panel: string): string {
 
 const stockMask = makeMask(frame);
 const insertMask = makeMask(corners);
+
+// White controls where the plating can replace the neutral stock. Leave
+// the team ribbon, nameplate and logo largely in their printed colours.
+function simulatedStock(wide: boolean) {
+  const panel = wide ? 'M4.5 86V14Q4.5 6 10 6H96V89H5Z' : 'M8 89V11Q8 5 15 5H95V89H8Z';
+  const rim = wide ? 'M3.5 95V13Q3.5 4 9 4H96V96H4Z' : 'M6 96V10Q6 3 14 3H96V97H6Z';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <defs><linearGradient id="halftone" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".28"/><stop offset=".15" stop-color="#fff" stop-opacity=".51"/>
+      <stop offset=".8" stop-color="#fff" stop-opacity=".46"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/>
+    </linearGradient></defs>
+    <path fill="white" fill-rule="evenodd" d="M0 0H100V100H0Z ${rim}"/>
+    <path fill="url(#halftone)" d="${panel}"/>
+  </svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+export const simulatedPlating = {
+  portrait: simulatedStock(false),
+  landscape: simulatedStock(true),
+};
 const reviewedMasks = new Map(Object.entries(foilPanels).map(([id, path]) => [id, makeMask(path)]));
 const insertStocks = new Map(
   Object.entries(stockPanels).map(([set, path]) => [set, makeMask(path)]),
 );
+
+// Fixed print geometry shared by the no-WebGL preview and the moving reflection
+// in foil.frag. Two periods across, 25 rows down, each with a 0.55-row displacement.
+const wave = 'M-50 0 Q-37.5 -4.4 -25 0 T0 0T25 0T50 0T75 0T100 0T125 0';
+export const wavePlate =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <defs>
+      <g id="ridge" fill="none">
+        <path d="${wave}" stroke="#221307" stroke-width="1.8" opacity=".35"/>
+        <path d="${wave}" transform="translate(0 .8)" stroke="#fff" stroke-width="1.2" opacity=".55"/>
+        <path d="${wave}" transform="translate(0 1.45)" stroke="#fff" stroke-width=".22"/>
+      </g>
+    </defs>
+    ${Array.from({ length: 27 }, (_, i) => `<use href="#ridge" y="${4 * (i - 1)}"/>`).join('')}
+  </svg>`,
+  );
 
 export function nbaFoilMask(id: string): string {
   return (

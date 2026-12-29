@@ -9,6 +9,7 @@
     src,
     master,
     composite,
+    reverse = false,
     title,
     side,
     preview,
@@ -21,6 +22,7 @@
     src: string;
     master?: string;
     composite?: ExperienceCard;
+    reverse?: boolean;
     title: string;
     side: string;
     preview?: string;
@@ -40,18 +42,34 @@
     naturalHeight = $state(untrack(() => printHeight ?? 0));
   let decoded = $state(false);
   let high = $state(untrack(() => !!master && !showRaw));
-  const selected = $derived(high && master ? master : src);
+  const selected = $derived(!showRaw && high && master ? master : src);
+  const artwork = $derived(
+    !!composite && !showRaw && (appState.foil || (!reverse && !!composite.derivedVisual)),
+  );
+  const referenceOnly = $derived(!reverse && composite?.imageKind === 'parallel');
+  function resized(w: number, h: number) {
+    const previous = { x: x / (naturalWidth * scale || 1), y: y / (naturalHeight * scale || 1) };
+    naturalWidth = w;
+    naturalHeight = h;
+    zoom = Math.min(zoom, maxZoom);
+    pan(previous.x * w * scale, previous.y * h * scale);
+    decoded = true;
+  }
   $effect(() => {
-    if (!composite) return;
+    decoded = false;
+    failed = false;
+    const url = selected;
+    if (!artwork) return;
     const image = new Image();
-    image.onload = () => {
-      naturalWidth = image.naturalWidth;
-      naturalHeight = image.naturalHeight;
-      decoded = true;
+    image.onload = () => resized(image.naturalWidth, image.naturalHeight);
+    image.onerror = () => {
+      if (high && master) high = false;
+      else failed = true;
     };
-    image.src = selected;
+    image.src = url;
     return () => {
       image.onload = null;
+      image.onerror = null;
     };
   });
   let zoom = $state(1),
@@ -181,13 +199,14 @@
           decoded = false;
           failed = false;
           high = !high;
-          zoomTo(1);
         }}
       >
         {high ? '标准' : '高清母版'}
       </button>{/if}
     {#if ontoggle}
-      <button class="compare" onclick={ontoggle}>{showRaw ? '返回校正图' : '查看原图'}</button>
+      <button class="compare" onclick={ontoggle}>
+        {showRaw ? '返回校正图' : referenceOnly ? '查看参考图' : '查看原图'}
+      </button>
     {/if}
     <button class="close" onclick={onclose} aria-label="关闭放大">
       <Icon name="close" size={19} />
@@ -207,14 +226,18 @@
     style:--print-x={x + 'px'}
     style:--print-y={y + 'px'}
   >
-    {#if composite}
+    {#if composite && artwork && !failed}
       <div class="composition">
         <HoloCard
           card={{
             ...composite,
-            frontPrintUrl: high ? (master ?? src) : src,
-            layerUrl: composite.layerMasterUrl ?? composite.layerUrl,
+            ...(reverse ? { backPrintUrl: selected } : { frontPrintUrl: selected }),
+            layerUrl:
+              high || !master
+                ? (composite.layerMasterUrl ?? composite.layerUrl)
+                : composite.layerUrl,
           }}
+          showBack={reverse}
           interactive={false}
           reducedMotion
           foilEnabled={appState.foil}
@@ -238,12 +261,10 @@
           style:opacity={decoded ? 1 : 0}
           onload={(e) => {
             const image = e.currentTarget as HTMLImageElement;
-            naturalWidth = image.naturalWidth;
-            naturalHeight = image.naturalHeight;
-            decoded = true;
+            resized(image.naturalWidth, image.naturalHeight);
           }}
           onerror={() => {
-            if (high) high = false;
+            if (!showRaw && high && master) high = false;
             else failed = true;
           }}
         />
@@ -336,6 +357,12 @@
     max-width: none;
     max-height: none;
     pointer-events: none;
+  }
+  .composition :global(.holo-card) {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
   }
   .viewport p {
     position: relative;

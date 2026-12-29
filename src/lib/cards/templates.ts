@@ -1,6 +1,9 @@
 import type { ExperienceCard } from '../experience/types';
 import { materialOf } from '../render/material';
+import { fullMask, stockFoil, simulatedPlating } from '../experience/nba-foil';
 import release from '../hobby/data/v1.json';
+
+export { fullMask, stockFoil };
 
 const xml = (value: string) =>
   value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -11,10 +14,6 @@ const svg = (body: string) =>
       body +
       '</svg>',
   );
-export const fullMask = svg('<rect width="700" height="980" fill="white"/>');
-export const stockFoil = svg(
-  '<path fill="white" fill-rule="evenodd" d="M0 0H700V980H0Z M49 80H651V837H49Z"/><path fill="white" opacity=".48" d="M49 80H651V837H49Z"/>',
-);
 const groups = Object.keys(release.groups);
 const colors = [
   '#a6bdce',
@@ -178,11 +177,15 @@ export function plate(
   num: string,
   color: string,
   offset = 0,
+  temporary = false,
 ) {
-  const signature = (index >= 18 && index <= 23) || index === 25;
+  const signature = index >= 18 && index <= 23;
+  const signatureLine = temporary
+    ? '<text x="343" y="755" text-anchor="middle" font-size="32" font-weight="700" fill="#162033">签名原图待补</text>'
+    : '<text x="350" y="752" text-anchor="middle" letter-spacing="4" font-size="19" fill="#394154">SIGNATURE SERIES</text>';
   const width = Math.min(578, name.length * 35);
   return svg(
-    `<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#090e1a" stop-opacity="0"/><stop offset=".69" stop-color="#070e1d" stop-opacity=".97"/></linearGradient></defs><path fill="url(#fade)" d="M0 573H700V980H0Z"/><g font-family="Arial,sans-serif" fill="#fff"><text x="43" y="69" font-size="26" font-weight="900" letter-spacing="4">CL  /  ${xml(num)}</text><g transform="translate(0 ${offset})">${signature ? '<path d="M44 714H656L640 771H28Z" fill="#f0efdc"/><text x="350" y="752" text-anchor="middle" letter-spacing="4" font-size="19" fill="#394154">SIGNATURE SERIES</text>' : ''}<path d="M42 811H658" stroke="${color}" stroke-width="4"/><text x="350" y="886" textLength="${Math.max(56, width)}" lengthAdjust="spacingAndGlyphs" font-size="72" text-anchor="middle" font-style="italic" font-weight="900">${xml(name.toUpperCase())}</text><text x="350" y="938" text-anchor="middle" font-size="${Math.min(25, 890 / (subtitle.length + 1))}" fill="${color}" letter-spacing="2">${xml(subtitle.toUpperCase())}</text></g></g>`,
+    `<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#090e1a" stop-opacity="0"/><stop offset="${temporary && signature ? 0.46 : 0.69}" stop-color="#070e1d" stop-opacity="${temporary && signature ? 1 : 0.97}"/></linearGradient></defs><path fill="url(#fade)" d="M0 573H700V980H0Z"/><g font-family="Arial,sans-serif" fill="#fff"><text x="43" y="69" font-size="26" font-weight="900" letter-spacing="4">CL  /  ${xml(num)}</text><g transform="translate(0 ${offset})">${signature ? '<path d="M44 714H656L640 771H28Z" fill="#f0efdc"/>' + signatureLine : ''}<path d="M42 811H658" stroke="${color}" stroke-width="4"/><text x="350" y="${temporary && name.length > 18 ? 880 : 886}" textLength="${Math.max(56, width)}" lengthAdjust="spacingAndGlyphs" font-size="${temporary && name.length > 18 ? 53 : 72}" text-anchor="middle" font-style="italic" font-weight="900">${xml(name.toUpperCase())}</text><text x="350" y="938" text-anchor="middle" font-size="${Math.min(temporary ? 29 : 25, 890 / (subtitle.length + 1))}" fill="${color}" letter-spacing="2">${xml(subtitle.toUpperCase())}</text></g></g>`,
   );
 }
 export function simulated(c: ExperienceCard, base?: ExperienceCard): ExperienceCard {
@@ -214,7 +217,13 @@ export function simulated(c: ExperienceCard, base?: ExperienceCard): ExperienceC
       width: base.width,
       height: base.height,
       inkMaskUrl: base.inkMaskUrl,
-      foilMaskUrl: base.inkMaskUrl ? stockFoil : base.foilMaskUrl,
+      foilMaskUrl:
+        base.foilMaskUrl ??
+        (t === 0
+          ? base.width && base.height && base.width > base.height
+            ? simulatedPlating.landscape
+            : simulatedPlating.portrait
+          : stockFoil),
       photographedGlare: base.photographedGlare,
       sourceUrl: base.sourceUrl,
       finish: materialOf(c),
@@ -235,7 +244,15 @@ export function simulated(c: ExperienceCard, base?: ExperienceCard): ExperienceC
     thumbnailUrl: bg,
     layerUrl: source,
     layerMask: base.inkMaskUrl,
-    overlayUrl: plate(t, c.name, c.subtitle, c.number, color),
+    overlayUrl: plate(t, c.name, c.subtitle, c.number, color, 0, true),
+    // Leave headroom above the lettering. Anchor the player to the
+    // caption so the extraction never collides with the series number.
+    transform:
+      t === 5
+        ? { x: 0, y: 4.5, zoom: 0.93 }
+        : t >= 18 && t <= 23
+          ? { x: 0, y: 3.5, zoom: 0.93 }
+          : undefined,
     foilMaskUrl: fullMask,
     finish: { ...mat, tint: color, depth: 0.78, kind: mat.kind || 2 },
     width: 2100,

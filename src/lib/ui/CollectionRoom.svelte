@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { materialOf } from '../render/material';
+  import HoloCard from '../experience/HoloCard.svelte';
+  import { appState } from '../app-state.svelte';
   import CardInspector from './CardInspector.svelte';
   import type { CollectionCard } from '../experience/types';
   import { collectionResults, type CollectionView } from './collection';
@@ -48,7 +49,62 @@
   let view = $state<CollectionView>('all');
   let page = $state(1);
   let selected = $state<string | null>(null);
-  let brokenThumbnails = $state.raw<string[]>([]);
+  // One owner for the live surface. Native buttons retain focus and scroll gestures.
+  let focus = $state.raw<{ id: string; point: { x: number; y: number } }>();
+  let touch:
+    { id: string; pointer: number; x: number; y: number; timer: number; held: boolean } | undefined;
+  let ignoreTap: { id: string; until: number } | undefined;
+  function clearPreview() {
+    if (touch) window.clearTimeout(touch.timer);
+    touch = undefined;
+    focus = undefined;
+  }
+  function cancelTouch() {
+    if (touch?.held) ignoreTap = { id: touch.id, until: performance.now() + 500 };
+    clearPreview();
+  }
+  function preview(event: PointerEvent, id: string) {
+    if (selected || !event.isPrimary) return;
+    const tile = event.currentTarget as HTMLButtonElement;
+    if (event.pointerType === 'touch' && event.type === 'pointermove') {
+      if (!touch || touch.id !== id || event.pointerId !== touch.pointer) return;
+      if (Math.hypot(touch.x - event.clientX, touch.y - event.clientY) > 9) cancelTouch();
+      return;
+    }
+    const rect = tile.querySelector('.tile-art')!.getBoundingClientRect();
+    const axis = (p: number, n: number) => Math.min(1, Math.max(-1, (2 * p) / n - 1));
+    const point = {
+      x: axis(event.clientX - rect.left, rect.width),
+      y: axis(event.clientY - rect.top, rect.height),
+    };
+    if (event.pointerType !== 'touch') {
+      focus = { id, point };
+      return;
+    }
+    if (event.type !== 'pointerdown') return;
+    clearPreview();
+    ignoreTap = undefined;
+    touch = {
+      id,
+      pointer: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      held: false,
+      timer: window.setTimeout(() => {
+        if (touch?.id !== id || selected) return;
+        touch.held = true;
+        focus = { id, point };
+      }, 280),
+    };
+  }
+  function endTouch(event: PointerEvent) {
+    if (event.pointerId !== touch?.pointer) return;
+    cancelTouch();
+  }
+  function keyboardPreview(event: FocusEvent, id: string) {
+    if ((event.currentTarget as HTMLElement).matches(':focus-visible') && !selected)
+      focus = { id, point: { x: -0.34, y: -0.24 } };
+  }
   let filtered = $derived(collectionResults(entries, view, search));
   let pages = $derived(Math.max(1, Math.ceil(filtered.length / pageSize)));
   let currentPage = $derived(Math.min(pages, page));
@@ -78,13 +134,19 @@
     room.showModal();
     room.focus({ preventScroll: true });
     return () => {
+      clearPreview();
       room.close();
       if (opener instanceof HTMLElement && opener.isConnected)
         opener.focus({ preventScroll: true });
     };
   });
 
-  function openCard(card: CollectionCard) {
+  function openCard(card: CollectionCard, event?: MouseEvent) {
+    clearPreview();
+    if (event?.detail && ignoreTap?.id === card.id && performance.now() < ignoreTap.until) {
+      ignoreTap = undefined;
+      return;
+    }
     selected = card.id;
   }
   function nextCard(offset: number) {
@@ -102,6 +164,7 @@
     if (id) room.querySelector<HTMLButtonElement>(`[data-entry="${CSS.escape(id)}"]`)?.focus();
   }
   async function changePage(value: number) {
+    clearPreview();
     page = value;
     await tick();
     listing.focus({ preventScroll: true });
@@ -113,6 +176,7 @@
   class="room"
   bind:this={room}
   aria-labelledby="room-title"
+  onscroll={cancelTouch}
   oncancel={(event) => {
     event.preventDefault();
     onclose();
@@ -144,6 +208,7 @@
             class:chosen={view === item.id}
             aria-pressed={view === item.id}
             onclick={() => {
+              clearPreview();
               view = item.id;
               page = 1;
             }}
@@ -160,6 +225,7 @@
           placeholder="搜索球员、球队或卡号"
           bind:value={search}
           oninput={() => {
+            clearPreview();
             page = 1;
           }}
         />
@@ -176,59 +242,46 @@
       {#if showGrid}
         <div class="card-grid">
           {#each visible as card (card.id)}
-            {@const legacy = card.frontUrl ? card.thumbnailUrl : card.backThumbnailUrl}
-            {@const tile = card.frontUrl ? card.galleryTileUrl : card.backTileUrl}
-            {@const thumbnail = tile ?? legacy}
-            {@const preview = card.frontUrl ? card.galleryPreviewUrl : card.backPreviewUrl}
-            {@const small =
-              thumbnail && !brokenThumbnails.includes(thumbnail)
-                ? thumbnail
-                : legacy && !brokenThumbnails.includes(legacy)
-                  ? legacy
-                  : undefined}
-            {@const large = preview && !brokenThumbnails.includes(preview) ? preview : undefined}
+            {@const point = !selected && focus?.id === card.id ? focus.point : undefined}
             <button
               class="tile"
               data-entry={card.id}
-              onclick={() => openCard(card)}
+              data-live={point ? 'true' : undefined}
+              onpointerenter={(event) => preview(event, card.id)}
+              onpointermove={(event) => preview(event, card.id)}
+              onpointerdown={(event) => preview(event, card.id)}
+              onpointerup={endTouch}
+              onpointerleave={() => {
+                if (focus?.id === card.id || touch?.id === card.id) cancelTouch();
+              }}
+              onpointercancel={cancelTouch}
+              onfocus={(event) => keyboardPreview(event, card.id)}
+              onblur={() => {
+                if (focus?.id === card.id) clearPreview();
+              }}
+              onclick={(event) => openCard(card, event)}
               aria-label={`检视 ${card.name}，${card.number}，${card.subtitle}，已收藏 ${card.owned} 张`}
             >
               <span class="tile-art">
-                {#if small || large}
-                  <img
-                    src={small ?? large}
-                    srcset={small && large ? small + ' 1x, ' + large + ' 2x' : undefined}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    onerror={(event) => {
-                      const attempted = (event.currentTarget as HTMLImageElement).currentSrc;
-                      const failed = attempted ? new URL(attempted).pathname : (small ?? large);
-                      if (failed && !brokenThumbnails.includes(failed))
-                        brokenThumbnails = [...brokenThumbnails, failed];
-                    }}
+                {#if card.frontUrl || card.backUrl}
+                  <HoloCard
+                    {card}
+                    preview
+                    interactive={false}
+                    focusPoint={point}
+                    showBack={!card.frontUrl}
+                    foilEnabled={appState.foil}
                   />
-                {:else if card.frontUrl || card.backUrl}<span class="missing">点击查看原图</span>
                 {:else}<span class="missing">暂无正面图</span>{/if}
-                {#if card.imageKind === 'parallel' && card.foilMaskUrl}<span
-                    class="finish"
-                    style:--tint={materialOf(card).tint}
-                    style:mask-image={'url("' + card.foilMaskUrl + '")'}
-                  ></span>{/if}
-                {#if card.layerUrl}<img
-                    class="superposed"
-                    loading="lazy"
-                    style:mask-image={card.layerMask ? 'url("' + card.layerMask + '")' : undefined}
-                    src={card.layerPreviewUrl ?? card.layerUrl}
-                    alt=""
-                  />{/if}
-                {#if card.overlayUrl}<img
-                    class="superposed"
-                    loading="lazy"
-                    src={card.overlayUrl}
-                    alt=""
-                  />{/if}
-                {#if card.derivedVisual}<small class="sim-tag">临时模拟</small>{/if}
+                {#if card.derivedVisual || card.imageKind === 'product-promotion' || card.frontArt?.treatment === 'ai-restored'}<small
+                    class="sim-tag"
+                  >
+                    {card.imageKind === 'product-promotion'
+                      ? '宣传图'
+                      : card.derivedVisual
+                        ? '临时模拟'
+                        : 'AI 修复'}
+                  </small>{/if}
                 {#if card.owned > 0}<span class="owned">
                     <Icon name="check" size={12} />{card.owned}
                   </span>{/if}
@@ -336,23 +389,8 @@
 {/if}
 
 <style>
-  .tile-art .finish {
-    background: linear-gradient(125deg, var(--tint), transparent 45%, var(--tint) 75%);
-    mix-blend-mode: color;
-    opacity: 0.64;
-    pointer-events: none;
-  }
-  .tile-art .superposed,
-  .tile-art .finish {
-    position: absolute;
-    margin: auto;
-    inset: 0;
-    width: auto;
-    aspect-ratio: 5/7;
-    height: 89%;
-    mask-size: 100% 100%;
-  }
   .sim-tag {
+    pointer-events: none;
     position: absolute;
     bottom: 4px;
     right: 4px;
@@ -572,6 +610,8 @@
   }
   .tile-art {
     isolation: isolate;
+    container-type: size;
+    width: 100%;
     display: grid;
     place-items: center;
     position: relative;
@@ -580,21 +620,9 @@
     border-bottom: 1px solid #d3cfc4;
     background: radial-gradient(ellipse at 44% 40%, #f4f2eb, #e9e6dc 86%);
   }
-  .tile-art img {
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    display: block;
-    width: 89%;
-    height: 89%;
-    object-fit: contain;
-    filter: drop-shadow(0px 1px 1px #221c152e) drop-shadow(1px 4px 3px #30291e29);
-    transition: transform 0.22s ease;
-  }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .tile:hover img {
-      transform: translateY(-2px) scale(1.025);
-    }
+  .tile:focus-visible {
+    outline: 2px solid #35685a;
+    outline-offset: 4px;
   }
   .caption {
     justify-content: space-between;

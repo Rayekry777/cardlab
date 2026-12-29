@@ -7,32 +7,30 @@ import type { CardSideArt, CollectionCard } from '../src/lib/experience/types';
 type GalleryRecord = Partial<CollectionCard> & { source?: string; permissionReference?: string };
 const galleryJson = /\/src\/lib\/data\/nba-(local|private|public)-art\.json$/;
 
-function localPrint(
-  root: string,
-  kind: 'detail' | 'table' | 'tile',
-  available: ReadonlyMap<string, string>,
-  side?: string,
-): string | undefined {
-  const match = side?.match(/^\/previews\/nba-local\/([0-9a-f]{64})\.(?:jpeg|png|webp)$/);
-  const poster =
-    side && /^\/previews\/(topps-2025-26|topps-hobby-sheets)\/[a-z0-9._-]+$/i.test(side)
-      ? join(root, 'static', side)
-      : undefined;
-  const key =
-    match?.[1] ??
-    (poster && existsSync(poster)
-      ? createHash('sha256').update(readFileSync(poster)).digest('hex')
-      : undefined);
-  const print = key && available.get(key);
-  return print && /^[0-9a-f]{64}$/.test(print)
-    ? '/previews/nba-local/print/' + kind + '/' + print + '.webp'
-    : undefined;
-}
+const digest = /^[0-9a-f]{64}$/;
+const localRoot = '/previews/nba-local/';
+type Bundle = { face: string; geometry: string; master: string; print: string; mask?: string };
+type QualitySide = { display?: { url: string }; glare?: string; issues?: string[] };
+const glareIssues = new Set([
+  'fixed-glare-on-print',
+  'fixed-glare',
+  'fixed-foil-colored-reflection',
+  'fixed-rainbow-reflection',
+  'fixed-color-reflections-on-foil',
+  'fixed-highlight-on-beard',
+  'edge-reflection',
+  'reflected-surroundings',
+]);
 
-function localMask(root: string, url?: string) {
-  const hash = url?.match(/^\/previews\/nba-local\/([a-f0-9]{64})\./)?.[1];
-  const mask = '/previews/nba-local/masks/' + hash + '.png';
-  return hash && existsSync(join(root, 'static', mask)) ? mask : undefined;
+function sourceKey(root: string, side?: string) {
+  const match = side?.match(/^\/previews\/nba-local\/([0-9a-f]{64})\.(?:jpeg|png|webp)$/);
+  if (match) return match[1];
+  if (!side || !/^\/previews\/(topps-2025-26|topps-hobby-sheets)\/[a-z0-9._-]+$/i.test(side))
+    return;
+  const poster = join(root, 'static', side);
+  return existsSync(poster)
+    ? createHash('sha256').update(readFileSync(poster)).digest('hex')
+    : undefined;
 }
 
 function displaySide(art?: CardSideArt): CardSideArt | undefined {
@@ -80,6 +78,95 @@ export function galleryDisplayRecord(card: GalleryRecord) {
   };
 }
 
+/** Resolve a single generation per side. Never pair a corrected master with a source-space mask. */
+export function localGallery(root: string, cards: GalleryRecord[], watch: (path: string) => void) {
+  function read<T>(relative: string, empty: T): T {
+    const path = join(root, relative);
+    watch(path);
+    return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : empty;
+  }
+  const base = 'static' + localRoot;
+  const active = read<{ version: number; faces: Record<string, Bundle> }>(
+    base + 'render-index.json',
+    { version: 1, faces: {} },
+  );
+  if (active.version !== 1 || !active.faces) throw Error('Invalid local render index');
+  const print = read<Record<string, string>>(base + 'print/index.json', {});
+  const hd = read<Record<string, { hash: string; face: string }>>(base + 'masters/index.json', {});
+  const audit = read<{ sides: QualitySide[] }>('docs/nba-art-quality.json', { sides: [] });
+  const glare = new Set<string>();
+  const reference = new Set<string>();
+  for (const side of audit.sides) {
+    if (
+      side.display &&
+      side.issues?.some((issue) =>
+        ['short-edge-below-target', 'seller-watermark', 'support-on-lower-edge'].includes(issue),
+      )
+    )
+      reference.add(side.display.url);
+    if (
+      side.display &&
+      (side.glare === 'interfering' || side.issues?.some((issue) => glareIssues.has(issue)))
+    ) {
+      glare.add(side.display.url);
+    }
+  }
+  function resolveSide(url: string | undefined, id: string) {
+    const key = sourceKey(root, url);
+    if (!key) return {};
+    const entry = active.faces[key];
+    if (
+      entry &&
+      (entry.face !== id ||
+        !digest.test(entry.print) ||
+        !digest.test(entry.geometry) ||
+        !digest.test(entry.master) ||
+        (entry.mask !== undefined && !digest.test(entry.mask)))
+    ) {
+      throw Error('Invalid render bundle for ' + id);
+    }
+    const name = entry?.print ?? print[key];
+    const hash = entry?.master ?? (hd[key]?.face === id ? hd[key].hash : undefined);
+    const mask = entry ? entry.mask : url?.startsWith(localRoot) ? key : undefined;
+    function image(kind: 'detail' | 'table' | 'tile') {
+      return name && digest.test(name)
+        ? localRoot + 'print/' + kind + '/' + name + '.webp'
+        : undefined;
+    }
+    const maskUrl = mask ? localRoot + 'masks/' + mask + '.png' : undefined;
+    return {
+      detail: image('detail'),
+      table: image('table'),
+      tile: image('tile'),
+      master: hash && digest.test(hash) ? localRoot + 'masters/' + hash + '.webp' : undefined,
+      mask: maskUrl && existsSync(join(root, 'static', maskUrl)) ? maskUrl : undefined,
+      glare: url && glare.has(url) ? true : undefined,
+      reference: url && reference.has(url) ? true : undefined,
+    };
+  }
+  return cards.map((source) => {
+    const card = galleryDisplayRecord(source);
+    const front = resolveSide(card.frontUrl, card.id + '/front');
+    const back = resolveSide(card.backUrl, card.id + '/back');
+    return {
+      ...card,
+      masterUrl: front.master,
+      backMasterUrl: back.master,
+      inkMaskUrl: card.inkMaskUrl ?? front.mask,
+      photographedGlare: front.glare,
+      backPhotographedGlare: back.glare,
+      referenceOnly: front.reference,
+      backReferenceOnly: back.reference,
+      frontPrintUrl: front.detail,
+      backPrintUrl: back.detail,
+      galleryPreviewUrl: front.table,
+      backPreviewUrl: back.table,
+      galleryTileUrl: front.tile,
+      backTileUrl: back.tile,
+    };
+  });
+}
+
 /** Keep the reviewed disk manifests intact while limiting the data shipped in a JS module. */
 export function galleryDisplayPlugin(): Plugin {
   let publicBuild = false;
@@ -98,62 +185,9 @@ export function galleryDisplayPlugin(): Plugin {
           return { code: '{"cards":[]}', map: null };
         }
         const data: { cards: GalleryRecord[] } = JSON.parse(source);
-        const renders = join(root, 'static/previews/nba-local/print/index.json');
-        const available = new Map<string, string>();
-        if (!publicBuild) {
-          this.addWatchFile(renders);
-          if (existsSync(renders)) {
-            const index: Record<string, string> = JSON.parse(readFileSync(renders, 'utf8'));
-            for (const [hash, print] of Object.entries(index)) available.set(hash, print);
-          }
-        }
-        const audit = join(root, 'docs', 'nba-art-quality.json');
-        const glare = new Set<string>();
-        if (!publicBuild && existsSync(audit)) {
-          this.addWatchFile(audit);
-          const { sides }: { sides: { side: string; glare: string; display?: { url: string } }[] } =
-            JSON.parse(readFileSync(audit, 'utf8'));
-          for (const side of sides) {
-            if (side.glare === 'interfering' && side.display) glare.add(side.display.url);
-          }
-        }
-        const hd = join(root, 'static/previews/nba-local/masters/index.json');
-        if (!publicBuild) this.addWatchFile(hd);
-        const masters: Record<string, { hash: string; face: string }> =
-          !publicBuild && existsSync(hd) ? JSON.parse(readFileSync(hd, 'utf8')) : {};
-        function master(url: string | undefined, id: string) {
-          if (!url) return;
-          const key =
-            url.match(/\/([0-9a-f]{64})\./)?.[1] ??
-            (url.startsWith('/previews/topps-') &&
-            !url.includes('..') &&
-            existsSync(join(root, 'static', url))
-              ? createHash('sha256')
-                  .update(readFileSync(join(root, 'static', url)))
-                  .digest('hex')
-              : '');
-          const entry = masters[key];
-          if (entry?.face === id && /^[a-f0-9]{64}$/.test(entry.hash))
-            return '/previews/nba-local/masters/' + entry.hash + '.webp';
-        }
-        const cards = data.cards.map((sourceCard) => {
-          const card = galleryDisplayRecord(sourceCard);
-          if (publicBuild) return card;
-          return {
-            ...card,
-            masterUrl: master(card.frontUrl, card.id + '/front'),
-            backMasterUrl: master(card.backUrl, card.id + '/back'),
-            inkMaskUrl: card.inkMaskUrl ?? localMask(root, card.frontUrl),
-            photographedGlare: card.frontUrl && glare.has(card.frontUrl) ? true : undefined,
-            backPhotographedGlare: card.backUrl && glare.has(card.backUrl) ? true : undefined,
-            frontPrintUrl: localPrint(root, 'detail', available, card.frontUrl),
-            backPrintUrl: localPrint(root, 'detail', available, card.backUrl),
-            galleryPreviewUrl: localPrint(root, 'table', available, card.frontUrl),
-            backPreviewUrl: localPrint(root, 'table', available, card.backUrl),
-            galleryTileUrl: localPrint(root, 'tile', available, card.frontUrl),
-            backTileUrl: localPrint(root, 'tile', available, card.backUrl),
-          };
-        });
+        const cards = publicBuild
+          ? data.cards.map(galleryDisplayRecord)
+          : localGallery(root, data.cards, (path) => this.addWatchFile(path));
         return { code: JSON.stringify({ cards }), map: null };
       },
     },

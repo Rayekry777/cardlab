@@ -35,6 +35,8 @@ export interface ExperienceCard {
   /** The current front photograph already contains a reviewed fixed highlight. */
   photographedGlare?: boolean;
   backPhotographedGlare?: boolean;
+  referenceOnly?: boolean;
+  backReferenceOnly?: boolean;
   /** A different edition, shown only inside a labelled checklist record. */
   baseReference?: { thumbnailUrl: string; name: string; number: string };
   backThumbnailUrl?: string;

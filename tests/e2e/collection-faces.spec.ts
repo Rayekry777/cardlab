@@ -346,3 +346,51 @@ test('the Hobby pack conceals every card then shows the matching Flagg scan in t
     4,
   );
 });
+
+for (const [number, wideBack] of [
+  [144, true],
+  [141, false],
+] as const) {
+  test(`landscape #${number} stays registered in the viewer and after a flip`, async ({ page }) => {
+    const id = 'base:' + number;
+    test.skip(
+      !localCards.some((c) => c.id === id && c.frontUrl && c.backUrl),
+      'Local front and back scans required.',
+    );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#collection');
+    await page.getByRole('searchbox').fill('#' + number);
+    await page.locator(`[data-entry="${id}"]`).click();
+    const detail = page.getByRole('dialog', { name: '卡片检视' });
+    const print = detail.locator('.holo-card');
+    const aspect = (target: typeof print) =>
+      target.evaluate((el) => el.clientWidth / el.clientHeight);
+    const expectFront = async () => {
+      await expect(print).toHaveClass(/face-visible/);
+      await expect.poll(() => aspect(print)).toBeCloseTo(7 / 5, 1);
+      await expect(print.locator('.foil-field')).toHaveCSS('mask-size', '100% 100%');
+      await expect(print.locator('.foil-field')).not.toHaveCSS('mask-image', 'none');
+    };
+    await expectFront();
+    await detail.getByRole('link', { name: '放大正面' }).click();
+    const loupe = page.getByRole('dialog', { name: '原图放大检视' });
+    const enlarged = loupe.locator('.composition .holo-card');
+    await expect.poll(() => aspect(enlarged)).toBeCloseTo(7 / 5, 1);
+    // Wait for the loupe's ResizeObserver to fit the print before measuring zoom.
+    const fit = await loupe
+      .locator('.viewport')
+      .evaluate((el) => Math.min(el.clientWidth, (el.clientHeight * 7) / 5));
+    const zoom = async () => (await enlarged.evaluate((el) => el.clientWidth)) / fit;
+    await expect.poll(zoom).toBeCloseTo(1, 1);
+    await loupe.getByRole('button', { name: '放大一级' }).click();
+    await expect.poll(zoom).toBeCloseTo(1.5, 1);
+    await expect.poll(() => aspect(enlarged)).toBeCloseTo(7 / 5, 1);
+    await page.keyboard.press('Escape');
+    await detail.getByRole('button', { name: '查看卡背' }).click();
+    await expect(print).not.toHaveClass(/face-visible/);
+    await expect.poll(() => aspect(print)).toBeCloseTo(wideBack ? 7 / 5 : 5 / 7, 1);
+    await expect(print.locator('.card-back .foil-field')).toHaveCount(0);
+    await detail.getByRole('button', { name: '查看正面' }).click();
+    await expectFront();
+  });
+}

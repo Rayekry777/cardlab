@@ -12,6 +12,7 @@
   }: { material: Finish; x: number; y: number; aspect: number; texture?: string; still: boolean } =
     $props();
   let surface: HTMLCanvasElement;
+  let width = $state(0);
   let image = $state.raw<HTMLImageElement>();
   let ready = $state(false),
     gpu = $state(0);
@@ -34,6 +35,8 @@
   });
   $effect(() => {
     void gpu;
+    const targetWidth = width;
+    if (!targetWidth) return;
     const mx = x,
       my = y,
       mat = material,
@@ -45,7 +48,7 @@
     function draw() {
       u += (mx - u) * (immediate ? 1 : 0.35);
       v += (my - v) * (immediate ? 1 : 0.35);
-      ready = drawFoil(surface, mat, u, v, level, ratio, src);
+      ready = drawFoil(surface, mat, u, v, level, ratio, targetWidth, src);
       if (ready && Math.abs(u - mx) + Math.abs(v - my) > 0.003) id = requestAnimationFrame(draw);
     }
     id = requestAnimationFrame(draw);
@@ -53,11 +56,12 @@
   });
 </script>
 
-<canvas bind:this={surface} class="optics" class:ready aria-hidden="true"></canvas>
+<canvas bind:this={surface} bind:clientWidth={width} class="optics" class:ready aria-hidden="true"
+></canvas>
 
 <style>
   .optics {
-    display: none;
+    visibility: hidden;
     position: absolute;
     inset: 0;
     width: 100%;
@@ -65,6 +69,6 @@
     pointer-events: none;
   }
   .ready {
-    display: block;
+    visibility: visible;
   }
 </style>

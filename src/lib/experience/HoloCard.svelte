@@ -39,9 +39,9 @@
   import type { ExperienceCard } from './types';
   import { SpringValue, stepSprings } from './spring';
   import Optics from '../render/Optics.svelte';
-  import { materialOf } from '../render/material';
+  import { inkCorrection, materialOf } from '../render/material';
   import { quality } from '../render/quality.svelte';
-  import { nbaFoilMask } from './nba-foil';
+  import { nbaFoilMask, wavePlate } from './nba-foil';
 
   interface Props {
     card: ExperienceCard;
@@ -53,6 +53,9 @@
     interactive?: boolean;
     reducedMotion?: boolean;
     touchPosition?: { x: number; y: number };
+    /** The gallery owns the button and pointer gestures. Only one preview is focused. */
+    preview?: boolean;
+    focusPoint?: { x: number; y: number };
     compact?: boolean;
     stage?: boolean;
     idlePhase?: number;
@@ -73,6 +76,8 @@
     interactive = true,
     reducedMotion = false,
     touchPosition,
+    preview = false,
+    focusPoint,
     compact = false,
     stage = false,
     activationLabel,
@@ -85,6 +90,7 @@
   let px = $state(50);
   let py = $state(50);
   let active = $state(false);
+  const retina = typeof window !== 'undefined' && window.devicePixelRatio > 1.5;
   let failedImages = $state.raw<string[]>([]);
   let failedReference = $state('');
   let reference = $derived(
@@ -93,22 +99,40 @@
   function imageCandidates(
     full?: string,
     print?: string,
-    preview?: string,
+    table?: string,
     small?: string,
+    tile?: string,
   ): string[] {
-    const ordered = tableSize ? [preview, print, full, small] : [print, full, preview, small];
+    // No full scans or masters in the grid. An older entry may only have a thumbnail.
+    const ordered = preview
+      ? [retina ? table : undefined, tile, small, table]
+      : tableSize
+        ? [table, print, full, small]
+        : [print, full, table, small];
     return [...new Set(ordered.filter((url): url is string => !!url))];
   }
   let frontImages = $derived(
-    imageCandidates(card.frontUrl, card.frontPrintUrl, card.galleryPreviewUrl, card.thumbnailUrl),
+    imageCandidates(
+      card.frontUrl,
+      card.frontPrintUrl,
+      card.galleryPreviewUrl,
+      card.thumbnailUrl,
+      card.galleryTileUrl,
+    ),
   );
   let backImages = $derived(
-    imageCandidates(card.backUrl, card.backPrintUrl, card.backPreviewUrl, card.backThumbnailUrl),
+    imageCandidates(
+      card.backUrl,
+      card.backPrintUrl,
+      card.backPreviewUrl,
+      card.backThumbnailUrl,
+      card.backTileUrl,
+    ),
   );
   let frontImage = $derived(frontImages.find((url) => !failedImages.includes(url)));
   let backImage = $derived(backImages.find((url) => !failedImages.includes(url)));
-  let frontTile = $derived(card.galleryTileUrl ?? card.thumbnailUrl);
-  let backTile = $derived(card.backTileUrl ?? card.backThumbnailUrl);
+  let frontTile = $derived(preview ? undefined : (card.galleryTileUrl ?? card.thumbnailUrl));
+  let backTile = $derived(preview ? undefined : (card.backTileUrl ?? card.backThumbnailUrl));
   type LoadedImage = { url: string; ratio: number };
   let loadedFront = $state.raw<LoadedImage>();
   let loadedBack = $state.raw<LoadedImage>();
@@ -123,6 +147,9 @@
   let angle = $state(180);
   let showingFront = $state(false);
   let sleeve = $state(true);
+  // Begin fetching at the start of a turn to the reverse. Keep the outgoing
+  // surface until the edge passes, then reuse any decoded print on later flips.
+  const mountReverse = $derived(!face || (!preview && (!showingFront || !!loadedBackRatio)));
   let mountedFace: boolean | undefined;
   let frame = 0;
   let systemReduced = $state(false);
@@ -153,7 +180,11 @@
         if (crossed) onedge?.(next);
       } else if (mountedFace !== next) {
         rotation.to = next ? 0 : 180;
-        if (!next && !showingFront) sleeve = hideIdentity;
+        if (!next && !showingFront) {
+          // A quick return before 90° leaves the printed reverse on screen.
+          sleeve = hideIdentity;
+          if (!hideIdentity) onedge?.(false);
+        }
         let previous = performance.now();
         cancelAnimationFrame(frame);
         function advance(now: number) {
@@ -180,16 +211,80 @@
       mountedFace = next;
     });
   });
-  let tracking = $derived(active || touchPosition !== undefined);
+  const focus = $derived(
+    preview && !systemReduced && !reducedMotion && quality.level > 1 ? focusPoint : undefined,
+  );
+  let tracking = $derived(preview ? !!focus : active || touchPosition !== undefined);
+  // At rest the dynamic foil is transparent. Leave the studio light and ink
+  // intact, warming the GPU only after an inspection settles or input arrives.
+  let warmPrint = $state<string>();
+  const still = $derived(reducedMotion || systemReduced);
+  const opticalSurface = $derived(foilEnabled && face && quality.level > 1 && !stage);
+  const turning = $derived(angle !== 0 && angle !== 180);
+  $effect(() => {
+    if (!opticalSurface || preview || tableSize || still) return;
+    const source = frontImage;
+    if (!source || warmPrint === source) return;
+    if (tracking || turning) {
+      warmPrint = source;
+      return;
+    }
+    const timer = setTimeout(() => (warmPrint = source), 240);
+    return () => clearTimeout(timer);
+  });
+  const drawOptics = $derived(
+    opticalSurface &&
+      (tracking || (!preview && !still && (turning || (!tableSize && warmPrint === frontImage)))),
+  );
   // Keep settled print at its native orientation and use the same physical
   // surface normal on either side. A flip should not invert the pointer tilt.
-  let pitch = $derived(tracking ? (50 - (touchPosition?.y ?? py)) * 0.28 : 0);
-  let yaw = $derived(tracking ? ((touchPosition?.x ?? px) - 50) * 0.34 : 0);
+  let pitch = $derived(
+    focus ? -focus.y * 9 : tracking ? (50 - (touchPosition?.y ?? py)) * 0.28 : 0,
+  );
+  let yaw = $derived(focus ? focus.x * 11 : tracking ? ((touchPosition?.x ?? px) - 50) * 0.34 : 0);
   let ink = $derived(teamInk[card.team ?? ''] ?? ['#354454', '#d3cab3']);
   let longestWord = $derived(Math.max(1, ...card.name.split(/[\s-]+/).map((word) => word.length)));
   let isDemo = $derived(/demo/i.test(card.imageKind ?? ''));
-  let variant = $derived(card.id.split(':')[0]);
   const optical = $derived(materialOf(card));
+  const simulated = $derived(card.imageKind === 'parallel');
+  const negative = $derived(simulated && optical.negative);
+  const correction = $derived(simulated && inkCorrection(card.inkMaskUrl));
+  // CSS mask images can arrive after the photo. Until they decode, leave
+  // the original ink alone rather than briefly tinting the player's skin.
+  const neededInk = $derived(
+    simulated && !concealed && (!preview || face) ? card.inkMaskUrl : undefined,
+  );
+  let inkResult = $state.raw<{ url: string; ok: boolean }>();
+  const registration = $derived(
+    !neededInk
+      ? undefined
+      : inkResult?.url !== neededInk
+        ? 'pending'
+        : inkResult.ok
+          ? 'ready'
+          : 'failed',
+  );
+  $effect(() => {
+    const url = neededInk;
+    if (!url) return;
+    let current = true;
+    const mask = new Image();
+    mask.crossOrigin = 'anonymous';
+    mask.src = url;
+    void mask.decode().then(
+      () => {
+        if (current) inkResult = { url, ok: true };
+      },
+      () => {
+        if (current) inkResult = { url, ok: false };
+      },
+    );
+    return () => {
+      current = false;
+    };
+  });
+  const inkId = $props.id();
+  const layerImage = $derived(preview ? (card.layerPreviewUrl ?? card.layerUrl) : card.layerUrl);
   const depth = $derived(
     systemReduced || reducedMotion || quality.level === 1
       ? 0
@@ -197,11 +292,11 @@
   );
   const dx = $derived(yaw * depth * 0.145);
   const dy = $derived(-pitch * depth * 0.12);
-  let foilMask = $derived(
-    card.foilMaskUrl ?? (isDemo ? '/textures/cardlab-demo-foil-mask.svg' : nbaFoilMask(card.id)),
-  );
   const frontRatio = $derived(
     loadedFrontRatio ?? (card.width && card.height ? card.width / card.height : undefined),
+  );
+  const foilMask = $derived(
+    card.foilMaskUrl ?? (isDemo ? '/textures/cardlab-demo-foil-mask.svg' : nbaFoilMask(card.id)),
   );
   let backRatio = $derived(
     loadedBackRatio ??
@@ -292,6 +387,17 @@
   }
 </script>
 
+{#snippet protectedInk(source: string)}
+  <span
+    class="ink-protection"
+    style:background-image={imageUrl(source)}
+    style:mask-image={correction
+      ? `${imageUrl(correction.cut)},${imageUrl(correction.keep)},var(--ink-mask)`
+      : undefined}
+    style:mask-composite={correction ? 'intersect, add' : undefined}
+  ></span>
+{/snippet}
+
 {#snippet frontArtwork()}
   {#if frontImage}
     {@const url = frontImage}
@@ -300,6 +406,7 @@
         class="card-image"
         src={url}
         alt=""
+        loading={preview ? 'lazy' : undefined}
         draggable="false"
         class:print-pending={!!frontTile && !loadedFrontRatio}
         decoding="async"
@@ -339,23 +446,28 @@
   {/if}
 {/snippet}
 
-<button
-  type="button"
+<svelte:element
+  this={preview ? 'span' : 'button'}
+  type={preview ? undefined : 'button'}
   class="holo-card {card.material}"
-  class:face-visible={face}
+  class:preview
+  class:face-visible={tableSize ? showingFront : face}
   class:active
   class:tracking
   class:layered={!!card.layerUrl}
   style:--lift-x={dx + '%'}
   style:--lift-y={dy + '%'}
   style:--finish-tint={optical.tint}
-  class:simulated={card.imageKind === 'parallel'}
+  class:simulated
+  data-ink={registration}
+  class:negative
+  class:wave={optical.kind === 3}
   class:compact
   class:stage
   class:concealed
-  class:gold={variant.endsWith('-gold') || variant.endsWith('-gold-wave')}
-  class:superfractor={variant.includes('superfractor')}
-  class:frozen={variant.includes('frozenfractor')}
+  class:gold={optical.gold || optical.kind === 4}
+  class:superfractor={optical.kind === 5}
+  class:frozen={optical.kind === 6}
   style:aspect-ratio={ratio}
   style:--card-aspect={ratio}
   style:--turn-angle={angle + 'deg'}
@@ -368,132 +480,193 @@
   style:--record-accent={ink[1]}
   style:--player-size={Math.min(11.4, 143 / longestWord) + 'cqw'}
   style:--foil-mask={imageUrl(foilMask)}
-  style:--print-response={foilEnabled ? (card.photographedGlare ? 0.25 : 1) : 0}
+  style:--paper-source={negative ? imageUrl(frontImage) : undefined}
+  style:--print-wave={optical.kind === 3 ? imageUrl(wavePlate) : undefined}
+  style:--gloss={optical.gloss}
+  style:--print-response={foilEnabled ? (card.photographedGlare ? 0.3 : 1) : 0}
   style:--reverse-response={foilEnabled ? (card.backPhotographedGlare ? 0.54 : 1) : 0}
   style:--sleeve-response={foilEnabled ? 1 : 0}
   style:--ink-mask={imageUrl(card.inkMaskUrl)}
   style:--foil-texture={card.textureUrl ? imageUrl(card.textureUrl) : undefined}
-  aria-label={activationLabel ??
-    (!revealed || concealed
-      ? '翻开一张卡片'
-      : `${card.name}，${showBack ? '卡背' : '卡面'}${isDemo ? '，原创演示图' : card.derivedVisual ? '，平行款视觉模拟' : ''}`)}
-  tabindex={interactive ? 0 : -1}
-  aria-disabled={!interactive}
-  onpointerdown={press}
-  onpointermove={move}
-  onpointerup={release}
-  onpointerleave={leave}
-  onpointercancel={cancelTouch}
-  onlostpointercapture={(event) => {
-    if (pointerPress?.id === event.pointerId) cancelTouch();
-  }}
-  onblur={leave}
-  onclick={activate}
+  aria-hidden={preview || undefined}
+  aria-label={preview
+    ? undefined
+    : (activationLabel ??
+      (!revealed || concealed
+        ? '翻开一张卡片'
+        : `${card.name}，${showBack ? '卡背' : '卡面'}${isDemo ? '，原创演示图' : card.derivedVisual ? '，平行款视觉模拟' : ''}`))}
+  tabindex={preview ? undefined : interactive ? 0 : -1}
+  aria-disabled={preview ? undefined : !interactive}
+  onpointerdown={preview ? undefined : press}
+  onpointermove={preview ? undefined : move}
+  onpointerup={preview ? undefined : release}
+  onpointerleave={preview ? undefined : leave}
+  onpointercancel={preview ? undefined : cancelTouch}
+  onlostpointercapture={preview
+    ? undefined
+    : (event: PointerEvent) => {
+        if (pointerPress?.id === event.pointerId) cancelTouch();
+      }}
+  onblur={preview ? undefined : leave}
+  onclick={preview ? undefined : activate}
 >
-  <span class="card-gimbal">
-    <span class="card-rotator">
-      <span class="card-solid edge-one"></span><span class="card-solid edge-two"></span><span
-        class="card-solid edge-three"
-      ></span>
-      <span class="card-front" aria-hidden={!face}>
-        <span
-          class="shared-uv"
-          style:background-image={frontImage && frontTile && !loadedFrontRatio
-            ? imageUrl(frontTile)
-            : undefined}
-        >
-          {#if !concealed || card.frontUrl}{@render frontArtwork()}{/if}
-          {#if !concealed && frontImage}
-            {#if card.imageKind === 'parallel'}<span class="tint"></span>{/if}
-            <span class="foil-field" aria-hidden="true">
-              {#if foilEnabled && face && quality.level > 1 && !stage && (!tableSize || tracking || !(systemReduced || reducedMotion))}
-                <Optics
-                  material={optical}
-                  x={yaw / 17}
-                  y={-pitch / 14}
-                  aspect={1 / ratio}
-                  texture={card.textureUrl}
-                  still={systemReduced || reducedMotion}
-                />
-              {/if}
-              <span class="foil-rainbow"></span><span class="foil-pattern"></span>
-              <span class="foil-reflection"></span>
-            </span>
-            <span class="foil-silver"></span>
-            {#if card.inkMaskUrl}<span
-                class="ink-protection"
-                style:background-image={imageUrl(
-                  frontTile && !loadedFrontRatio ? frontTile : frontImage,
-                )}
-              ></span>{/if}
-            <span class="clearcoat"></span>
-            {#if card.layerUrl}<img
-                class="hero-layer"
-                style:--offset-x={(card.transform?.x ?? 0) + '%'}
-                style:--offset-y={(card.transform?.y ?? 0) + '%'}
-                style:--zoom={card.transform?.zoom ?? 1}
-                style:mask-image={card.layerMask ? imageUrl(card.layerMask) : undefined}
-                alt=""
-                draggable="false"
-                src={card.layerUrl}
-              />{/if}
-            {#if card.overlayUrl}<img
-                class="overlay-layer"
-                alt=""
-                draggable="false"
-                src={card.overlayUrl}
-              />{/if}
-            {#if card.derivedVisual && card.imageKind !== 'record'}<small class="simulation-label">
-                临时模拟
-              </small>{/if}
-            {#if card.frontArt?.treatment === 'ai-restored'}<small class="art-note">
-                AI 修复
-              </small>{/if}
-          {/if}
-        </span>
-      </span>
+  {#if stage && (concealed || face)}
+    <!-- Move a single plane per card. Reuse the same sleeve raster at every
+         slot, and never put a concealed print in the DOM before its flip. -->
+    {#if concealed}
+      <span class="opaque-sleeve flying-sleeve" aria-label="不透明卡套"></span>
+    {:else}
       <span
-        class="card-back"
-        aria-hidden={face}
-        style:background-image={!sleeve && backImage && backTile && !loadedBackRatio
-          ? imageUrl(backTile)
+        class="flight-print"
+        style:background-image={frontImage && frontTile && !loadedFrontRatio
+          ? imageUrl(frontTile)
           : undefined}
       >
-        {#if !sleeve && backImage}
-          {@const url = backImage}
-          {#key url}
-            <img
-              class="card-image"
-              src={url}
-              alt=""
-              draggable="false"
-              class:print-pending={!!backTile && !loadedBackRatio}
-              decoding="async"
-              onload={(event) => readImage(event, url, 'back')}
-              onerror={() => failImage(url)}
-            />
-          {/key}
-          {#if card.backSimulated && !card.backUrl?.startsWith('data:image/svg+xml')}<small
-              class="simulation-label"
-            >
-              临时模拟
-            </small>{/if}
-          {#if card.backArt?.treatment === 'ai-restored'}<small class="art-note">
-              AI 修复
-            </small>{/if}
-        {:else}
-          <span class="opaque-sleeve" aria-label="不透明卡套">
-            <span class="court-emboss"></span>
+        {@render frontArtwork()}
+      </span>
+    {/if}
+  {:else}
+    <span class="card-gimbal">
+      <span class="card-rotator">
+        <span class="card-solid edge-one"></span><span class="card-solid edge-two"></span><span
+          class="card-solid edge-three"
+        ></span>
+        <span class="card-front" aria-hidden={!face}>
+          <span
+            class="shared-uv"
+            style:background-image={frontImage && frontTile && !loadedFrontRatio
+              ? imageUrl(frontTile)
+              : undefined}
+          >
+            {#if (!preview || face) && (!concealed || card.frontUrl)}{@render frontArtwork()}{/if}
+            {#if !concealed && frontImage && (!preview || face)}
+              {#if simulated && (!registration || registration === 'ready')}
+                <span class="tint"></span>
+                <span class="printed-finish"></span>
+                {#if optical.kind === 3}<span class="wave-ridges"></span>{/if}
+              {/if}
+              <span class="studio-light"></span>
+              <span class="foil-field" aria-hidden="true">
+                {#if drawOptics}
+                  <Optics
+                    material={optical}
+                    x={yaw / 17}
+                    y={-pitch / 14}
+                    aspect={1 / ratio}
+                    texture={card.textureUrl}
+                    {still}
+                  />
+                {/if}
+                <span class="foil-rainbow"></span><span class="foil-pattern"></span>
+                <span class="foil-reflection"></span>
+              </span>
+              <span class="foil-silver"></span>
+              {#if card.inkMaskUrl}
+                {@const source = frontTile && !loadedFrontRatio ? frontTile : frontImage}
+                {#if negative}
+                  <!-- Equal parts positive and inverse cancel all local contrast. Compress
+                     only the ambiguous matte values. The printed RGB is untouched. -->
+                  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+                    <defs>
+                      <filter id={inkId} color-interpolation-filters="sRGB">
+                        <feComponentTransfer>
+                          <feFuncA type="table" tableValues="0 .004 .018 .07 .4 .87 .99 1 1 1 1" />
+                        </feComponentTransfer>
+                      </filter>
+                    </defs>
+                  </svg>
+                  <span class="ink-registration" style:filter={'url(#' + inkId + ')'}>
+                    {@render protectedInk(source)}
+                  </span>
+                {:else}
+                  {@render protectedInk(source)}
+                {/if}
+              {/if}
+              <span class="clearcoat"></span>
+              {#if layerImage}<img
+                  class="hero-layer"
+                  style:--offset-x={(card.transform?.x ?? 0) + '%'}
+                  style:--offset-y={(card.transform?.y ?? 0) + '%'}
+                  style:--zoom={card.transform?.zoom ?? 1}
+                  style:mask-image={card.layerMask ? imageUrl(card.layerMask) : undefined}
+                  alt=""
+                  draggable="false"
+                  src={layerImage}
+                />{/if}
+              {#if card.overlayUrl}<img
+                  class="overlay-layer"
+                  alt=""
+                  draggable="false"
+                  src={card.overlayUrl}
+                />{/if}
+              {#if !preview && card.imageKind === 'product-promotion'}
+                <small class="simulation-label promotion-label">宣传参考</small>
+              {:else if !card.derivedVisual && card.frontArt?.treatment !== 'ai-restored' && (card.referenceOnly || card.photographedGlare)}
+                <small class="simulation-label promotion-label">
+                  {card.referenceOnly ? '待换源' : '实拍反光'}
+                </small>
+              {:else if !preview && card.derivedVisual && card.imageKind !== 'record'}<small
+                  class="simulation-label"
+                >
+                  临时模拟
+                </small>{/if}
+              {#if !preview && card.frontArt?.treatment === 'ai-restored'}<small class="art-note">
+                  AI 修复
+                </small>{/if}
+            {/if}
+          </span>
+        </span>
+        {#if mountReverse}
+          <span
+            class="card-back"
+            aria-hidden={face}
+            class:loading-reverse={!sleeve && !!backImage && !loadedBackRatio}
+            style:--reverse-tile={!sleeve && backImage && backTile && !loadedBackRatio
+              ? imageUrl(backTile)
+              : undefined}
+          >
+            {#if !sleeve && backImage}
+              {@const url = backImage}
+              {#key url}
+                <img
+                  class="card-image"
+                  src={url}
+                  alt=""
+                  draggable="false"
+                  class:print-pending={!!backTile && !loadedBackRatio}
+                  decoding="async"
+                  onload={(event) => readImage(event, url, 'back')}
+                  onerror={() => failImage(url)}
+                />
+              {/key}
+              {#if !preview && card.backSimulated && !card.backUrl?.startsWith('data:image/svg+xml')}<small
+                  class="simulation-label"
+                >
+                  临时模拟
+                </small>{/if}
+              {#if !card.backSimulated && card.backArt?.treatment !== 'ai-restored' && (card.backReferenceOnly || card.backPhotographedGlare)}
+                <small class="simulation-label promotion-label">
+                  {card.backReferenceOnly ? '待换源' : '实拍反光'}
+                </small>
+              {/if}
+              {#if !preview && card.backArt?.treatment === 'ai-restored'}<small class="art-note">
+                  AI 修复
+                </small>{/if}
+            {:else}
+              <span class="opaque-sleeve" class:flying-sleeve={tableSize} aria-label="不透明卡套">
+                {#if !tableSize}<span class="court-emboss"></span>{/if}
+              </span>
+            {/if}
+            <span class="reverse-foil" class:sleeve-foil={sleeve || !backImage} aria-hidden="true">
+              <span class="reverse-diffraction"></span>
+              <span class="reverse-specular"></span>
+            </span>
           </span>
         {/if}
-        <span class="reverse-foil" class:sleeve-foil={sleeve || !backImage} aria-hidden="true">
-          <span class="reverse-diffraction"></span>
-          <span class="reverse-specular"></span>
-        </span>
       </span>
     </span>
-  </span>
-</button>
+  {/if}
+</svelte:element>
 
 <style>
   /* Rainbow/glare/clearcoat layering is derived from SimpleMkt prism-holo-pack
@@ -533,6 +706,17 @@
     outline: 2px solid #595342;
     outline-offset: 5px;
   }
+  .holo-card.preview {
+    width: min(89cqw, calc(89cqh * var(--card-aspect)));
+    pointer-events: none;
+    touch-action: auto;
+    perspective: 560px;
+  }
+  .preview .edge-three {
+    box-shadow:
+      0 1px 2px #221c152e,
+      1px 4px 5px #30291e29;
+  }
   .concealed {
     border-radius: 3% / 2.2%;
   }
@@ -565,7 +749,10 @@
     inset: 0;
     border-radius: inherit;
     transform-style: preserve-3d;
-    transform: rotateX(calc(var(--turn-light) * -4deg)) rotateY(var(--turn-angle));
+    /* Center the slab between its faces. At 180° the back now lies exactly
+       on the front focal plane, avoiding a subpixel perspective resample. */
+    transform: translateZ(calc((cos(var(--turn-angle)) - 1) * 1.1px))
+      rotateX(calc(var(--turn-light) * -4deg)) rotateY(var(--turn-angle));
   }
   .card-front,
   .card-back,
@@ -626,7 +813,10 @@
   .stage .edge-three {
     box-shadow: 0 1px 2px #17130d40;
   }
+  .studio-light,
   .foil-field,
+  .wave-ridges,
+  .printed-finish,
   .foil-silver {
     position: absolute;
     inset: 0;
@@ -639,6 +829,53 @@
     pointer-events: none;
     overflow: hidden;
     border-radius: inherit;
+  }
+  /* A shared zero-angle softbox. The WebGL layer contributes only when the
+     card moves, so switching renderers doesn't replace the frontal lighting. */
+  .studio-light {
+    --softbox: #f5faff;
+    --fill: #d3ecff;
+    background:
+      linear-gradient(
+        116deg,
+        transparent 8%,
+        #fff2 16%,
+        var(--softbox) 25%,
+        #fff4 32%,
+        transparent 40%
+      ),
+      linear-gradient(116deg, transparent 36%, #fff1 63%, var(--fill) 77%, transparent 89%);
+    mix-blend-mode: screen;
+    opacity: calc(var(--print-response) * var(--gloss) * (0.34 - var(--hyp) * 0.23));
+  }
+  .refractor .studio-light,
+  .prism .studio-light {
+    --softbox: #d6faff;
+    --fill: #ffe6c5;
+    background:
+      linear-gradient(
+        116deg,
+        transparent 8%,
+        #be99ec66 15%,
+        #9edefba1 20%,
+        var(--softbox) 25%,
+        #c4ffc888 31%,
+        #ffdfa747 36%,
+        transparent 41%
+      ),
+      linear-gradient(
+        116deg,
+        transparent 56%,
+        #9cd1f875 66%,
+        #efc0fba0 71%,
+        var(--fill) 77%,
+        transparent 88%
+      );
+  }
+  .gold .studio-light,
+  .superfractor .studio-light {
+    --softbox: #fff5d0;
+    --fill: #ffc675;
   }
   .foil-field {
     --spectrum: linear-gradient(
@@ -655,15 +892,10 @@
     );
     --reflected-color: #bbebffb8;
     mix-blend-mode: screen;
-    opacity: calc(var(--print-response) * min(0.96, var(--hyp) * 0.96 + var(--turn-light) * 0.6));
-  }
-  .holo-card .foil-field {
-    opacity: calc(
-      var(--print-response) * min(1, 0.34 + var(--hyp) * 0.94 + var(--turn-light) * 0.68)
-    );
+    opacity: calc(var(--print-response) * min(1, var(--hyp) * 1.2 + var(--turn-light) * 0.68));
   }
   .holo-card.chrome .foil-field {
-    opacity: calc(var(--print-response) * min(0.84, 0.12 + var(--hyp) * 0.7));
+    opacity: calc(var(--print-response) * min(0.84, var(--hyp) * 0.7 + var(--turn-light) * 0.28));
   }
   .foil-field:has(:global(.optics.ready)) > span {
     display: none;
@@ -681,14 +913,104 @@
     mask: var(--foil-mask) center/100% 100%;
     background: var(--finish-tint);
     mix-blend-mode: color;
-    opacity: 0.68;
+    opacity: 0.8;
+  }
+  .negative .tint {
+    /* Invert a separate print layer. The ink mask above restores the player.
+       Keep header marks and the bottom nameplate out of the tonal transform. */
+    background: var(--paper-source) center / 100% 100% no-repeat;
+    filter: grayscale(1) invert(1) contrast(0.94) brightness(0.91) sepia(0.085) hue-rotate(162deg);
+    mix-blend-mode: normal;
+    opacity: 1;
+    mask: linear-gradient(transparent 1%, #fff 8% 84%, transparent 90%);
+  }
+  .printed-finish {
+    background:
+      linear-gradient(
+        116deg,
+        #f6fcff44,
+        transparent 12%,
+        #10263822 38%,
+        #fff8 68%,
+        transparent 82%,
+        #3b3d4740
+      ),
+      var(--finish-tint);
+    mix-blend-mode: soft-light;
+    opacity: 0.46;
+  }
+  .gold .printed-finish {
+    background: linear-gradient(
+      112deg,
+      #ffeda7,
+      #a86719 16%,
+      #ffdf80 29%,
+      #fcb930 43%,
+      #9a621a 54%,
+      #fff3b5 74%,
+      #d6902d 88%,
+      #ffe995
+    );
+    mix-blend-mode: soft-light;
+    opacity: 0.44;
+  }
+  .wave-ridges {
+    background:
+      linear-gradient(
+        116deg,
+        transparent 8%,
+        #fff3 26%,
+        transparent 47%,
+        #fff2 76%,
+        transparent 85%
+      ),
+      var(--print-wave) center / 100% 100% no-repeat;
+    opacity: 0.43;
+    mix-blend-mode: screen;
+    mask-image: var(--foil-mask), linear-gradient(#fff 82%, #fff3 90% 94%, #fff 98%);
+    mask-composite: intersect;
+  }
+  .gold .wave-ridges {
+    filter: sepia(0.82) saturate(1.9);
+    opacity: 0.39;
+    mask-image:
+      var(--foil-mask), linear-gradient(#fff 82%, #fff3 90% 94%, #fff 98%),
+      linear-gradient(112deg, #fff9 2%, #fff 22%, #fffa 43%, #fff 74%, #fffa 96%);
+  }
+  .prism.simulated .printed-finish {
+    background-image: url('/textures/cardlab-prism-facets.svg');
+    background-size: 100% 100%;
+    opacity: 0.78;
+  }
+  .superfractor.simulated .printed-finish {
+    background-image:
+      repeating-radial-gradient(
+        circle,
+        #ffffffa6 1%,
+        transparent 6%,
+        #25170e77 9%,
+        transparent 13%
+      ),
+      conic-gradient(#a36d23, #fffad5, #a6560b, #ffd677, #a36d23);
+    background-size: 11% calc(11% * var(--card-aspect));
+    mix-blend-mode: overlay;
+    opacity: 0.65;
+  }
+  .frozen .printed-finish {
+    background: url('/textures/cardlab-prism-facets.svg') center / 34% 34%;
+    mix-blend-mode: luminosity;
+    opacity: 0.48;
   }
   .simulated .card-image {
-    filter: saturate(1.06) contrast(1.05);
+    filter: contrast(1.025);
   }
   .hero-layer {
     clip-path: inset(0);
-    mask-size: 100% 100%;
+    object-fit: cover;
+    object-position: center;
+    mask-position: center;
+    mask-size: cover;
+    mask-repeat: no-repeat;
     mask-mode: alpha;
     z-index: 5;
     transform: translate(
@@ -712,23 +1034,37 @@
   .layered .card-image {
     border-radius: inherit;
   }
-  .simulation-label {
+  .simulation-label,
+  .art-note {
     position: absolute;
-    top: 2.2%;
-    right: 3%;
+    top: 0.45cqw;
+    right: 0.6cqw;
     background: #111825c9;
     color: white;
-    border-radius: 1cqw;
-    padding: 0.65cqw 1.55cqw;
-    font-size: 3.1cqw;
+    border-radius: 0.6cqw;
+    padding: 0.42cqw 0.9cqw;
+    font-size: clamp(7px, 2.4cqw, 11px);
+    line-height: 1.1;
     z-index: 9;
     letter-spacing: 0.06em;
   }
   .layered .foil-field {
-    transform: translate(calc(-0.25 * var(--lift-x)), calc(-0.25 * var(--lift-y))) scale(0.98);
-  }
-  .layered .foil-field {
     clip-path: inset(0 round 2%);
+  }
+  .promotion-label {
+    top: 0;
+    right: 0;
+    padding: 0.4cqw 1.6cqw;
+    background: #091b19eb;
+    color: #ffe8af;
+    font-weight: 600;
+    font-size: clamp(7px, 3.45cqw, 16px);
+  }
+  .layered .simulation-label {
+    top: 3.3cqw;
+    right: 3.7cqw;
+    font-size: clamp(8px, 3.6cqw, 16px);
+    padding: 0.9cqw 1.4cqw;
   }
   .foil-pattern,
   .foil-rainbow,
@@ -835,16 +1171,19 @@
       transparent 69%
     );
   }
+  .ink-registration,
   .ink-protection {
-    background-size: 100% 100%;
     position: absolute;
     inset: 0;
     z-index: 3;
+    pointer-events: none;
+  }
+  .ink-protection {
+    background-size: 100% 100%;
     mask-image: var(--ink-mask);
     mask-size: 100% 100%;
     mask-repeat: no-repeat;
     mask-mode: alpha;
-    pointer-events: none;
   }
   .clearcoat {
     position: absolute;
@@ -990,6 +1329,13 @@
     background-color: #292b2c;
     isolation: isolate;
   }
+  /* The reverse can be requested by an instant flip. Keep a sleeve under
+     the thumbnail until the full print has decoded, including on slow loads. */
+  .card-back.loading-reverse {
+    background-image:
+      var(--reverse-tile, none), url('/textures/cardlab-court-emboss.svg'),
+      linear-gradient(145deg, #32414e, #10171f);
+  }
   .opaque-sleeve {
     position: absolute;
     inset: 0;
@@ -997,13 +1343,26 @@
     background:
       repeating-linear-gradient(126deg, #c2d8ff12 0 0.55px, transparent 0.55px 2.5px),
       repeating-linear-gradient(57deg, #02100c1c 0 0.7px, transparent 0.7px 2.7px),
-      radial-gradient(ellipse at 18% 7%, #233916 0, transparent 41%),
-      radial-gradient(ellipse at 88% 95%, #402947 0, transparent 52%),
-      radial-gradient(ellipse at 54% 46%, #2f4055, #172235 48%, #131a29 94%);
+      linear-gradient(145deg, #697c8a50, transparent 27%, #10171f55 68%, #798d9b24),
+      radial-gradient(ellipse at 54% 46%, #32414e, #1a2632 48%, #0c131b 94%);
     box-shadow:
       inset 0 0 0 1px #101111,
       inset 1.5px 1px 1px 1px #d9ddf78c,
       inset -2px -2px 3px #050b17;
+  }
+  .flight-print {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    background: #16212e center / contain no-repeat;
+  }
+  .concealed:not(:hover) .flying-sleeve + .reverse-foil {
+    opacity: 0;
+  }
+  .opaque-sleeve.flying-sleeve {
+    background: #1b2632 url('/textures/cardlab-flight.webp') center / 100% 100% no-repeat;
+    box-shadow: none;
   }
   .court-emboss {
     position: absolute;
@@ -1011,12 +1370,12 @@
     mask: url('/textures/cardlab-court-emboss.svg') center / 100% 100% no-repeat;
     background: linear-gradient(
       142deg,
-      #e6fbef,
-      #8cb5d2 26%,
-      #d4aff5 45%,
-      #a7d9ff 62%,
-      #b6c7ad 82%,
-      #906c9c
+      #f9fcff,
+      #96a9bb 26%,
+      #d3dfe5 45%,
+      #7d99b0 62%,
+      #b2c8d9 82%,
+      #69869f
     );
   }
   .reverse-foil,
@@ -1033,10 +1392,30 @@
     mask: url('/textures/cardlab-reverse-foil.svg') center / 100% 100% no-repeat;
     opacity: calc(var(--reverse-response) * min(0.94, var(--hyp) + var(--turn-light) * 0.78));
   }
+  .reverse-foil:not(.sleeve-foil) {
+    opacity: calc(var(--reverse-response) * (0.045 + var(--hyp) * 0.26));
+    mix-blend-mode: screen;
+    filter: saturate(0.18);
+  }
   .reverse-foil.sleeve-foil {
     mix-blend-mode: screen;
     mask: url('/textures/cardlab-court-emboss.svg') center / 100% 100% no-repeat;
     opacity: calc(var(--sleeve-response) * min(1, 0.2 + var(--hyp) + var(--turn-light) * 0.9));
+  }
+  .sleeve-foil .reverse-diffraction {
+    background: linear-gradient(
+        var(--reverse-axis),
+        transparent 26%,
+        #c4dcfa8a 43%,
+        #f5fdff 50%,
+        #8aa5bf77 58%,
+        transparent 78%
+      )
+      var(--reverse-x) var(--reverse-y) / 192% 143% no-repeat;
+  }
+  .sleeve-foil .reverse-specular {
+    background: linear-gradient(var(--reverse-axis), transparent 42%, #e9f6ff 50%, transparent 59%)
+      var(--reverse-x) center / 220% 135% no-repeat;
   }
   .reverse-diffraction {
     background:
@@ -1082,15 +1461,8 @@
     );
   }
   .art-note {
-    position: absolute;
-    z-index: 5;
-    right: 3%;
-    bottom: 2.5%;
-    padding: 2px 5px;
-    border-radius: 3px;
-    background: #20221ee6;
-    color: #fff;
-    font-size: clamp(8px, 3cqw, 12px);
+    right: auto;
+    left: 0.6cqw;
   }
   .no-motion .card-gimbal {
     transform: none;
