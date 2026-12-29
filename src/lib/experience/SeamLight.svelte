@@ -1,92 +1,154 @@
 <script lang="ts">
-  let { direction, tension }: { direction: number; tension: number } = $props();
-  const id = $props.id();
+  import { onMount } from 'svelte';
+  import type { TearGeometry } from './tear';
+  import { weather } from './reveal-director';
+
+  let {
+    direction,
+    progress,
+    geometry,
+    field,
+    speed,
+    release,
+    compact,
+  }: {
+    direction: number;
+    progress: number;
+    geometry: TearGeometry;
+    field: number;
+    speed: number;
+    release: boolean;
+    compact: boolean;
+  } = $props();
+  let surface: HTMLCanvasElement;
+
+  // The canvas lives on the moving wrapper plane. Its roots follow the real
+  // torn vertices even when the player steers or drags right-to-left.
+  onMount(() => {
+    const ctx = surface.getContext('2d');
+    if (!ctx) return;
+    const heights = new Float32Array(36);
+    let frame = 0,
+      last = 0;
+    function draw(now: number) {
+      frame = requestAnimationFrame(draw);
+      if (now - last < (compact ? 32 : 21)) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = now * 0.001;
+      const strength = Math.min(1, progress * 7);
+      const xOf = (s: number) => 110 + 100 * (direction > 0 ? s : 1 - s);
+      const yOf = (x: number) => 125 + geometry.yAt(Math.max(0, Math.min(100, x - 110))) * 1.6;
+      ctx!.setTransform(2, 0, 0, 2, 0, 0);
+      ctx!.clearRect(0, 0, 320, 170);
+      ctx!.globalCompositeOperation = 'lighter';
+      ctx!.lineJoin = 'round';
+      ctx!.lineCap = 'round';
+      const stroke = (path: Path2D, width: number, color: string, opacity: number) => {
+        ctx!.globalAlpha = Math.max(0, Math.min(1, opacity * strength));
+        ctx!.lineWidth = width;
+        ctx!.strokeStyle = color;
+        ctx!.stroke(path);
+      };
+      const base = new Path2D(),
+        main = new Path2D(),
+        streamers = new Path2D(),
+        sparks = new Path2D();
+      for (let j = 0; j <= 96; j++) {
+        const x = xOf((j / 96) * progress);
+        base.lineTo(x, yOf(x));
+      }
+      const intensity = 0.7 + speed * 0.3;
+      // Independent filaments lift off in sequence. Blend the travelling wave
+      // with fixed jagged detail so the field moves without strobing.
+      for (let i = 0; i < heights.length; i++) {
+        const u = (i + 0.5) / heights.length;
+        const seed = weather(field, i) / 4294967296;
+        const target = u < progress ? 1 : 0;
+        heights[i] += (target - heights[i]) * (1 - Math.exp(-dt * (target ? 18 : 11)));
+        if (heights[i] < 0.03 || u > progress + 0.03) continue;
+        const x0 = xOf(u),
+          y0 = yOf(x0);
+        const strong = i % 7 === 2;
+        const path = strong ? main : streamers;
+        const phase = t * 5.4 + seed * 6.28;
+        const length =
+          heights[i] *
+          (strong ? 83 + progress * 54 : 12 + seed * 41) *
+          (0.84 + 0.16 * Math.sin(phase));
+        const drift = (u - 0.5) * 1.22 + Math.sin(phase * 0.37) * 0.19;
+        path.moveTo(x0, y0);
+        const steps = strong ? 29 : 12;
+        for (let k = 1; k <= steps; k++) {
+          const p = k / steps,
+            d = p * length;
+          const noise = weather(field + i, k) / 4294967296 - 0.5;
+          const wave =
+            Math.sin(d * 0.18 - t * 10 + seed * 4) * 2.6 +
+            Math.sin(d * 0.074 - t * 4.2 + seed * 7) * 6;
+          const x = x0 + drift * d + Math.min(1, d * 0.09) * (wave + noise * (strong ? 7 : 3));
+          const y = y0 - d;
+          path.lineTo(x, y);
+          if (strong && k % 8 === 4) {
+            streamers.moveTo(x, y);
+            streamers.lineTo(x + noise * 18, y - 7);
+            streamers.lineTo(x + noise * 16, y - 12);
+            streamers.lineTo(x + noise * 36, y - 19);
+          }
+        }
+        const life = (t * (1.1 + seed) + seed * 26) % 1;
+        const sx = x0 + Math.sin(seed * 111) * life * 26,
+          sy = y0 - life * (22 + seed * 43);
+        sparks.moveTo(sx, sy);
+        sparks.lineTo(sx + drift * 2, sy - 2.5 * (1 - life));
+      }
+      const tip = xOf(progress),
+        top = yOf(tip);
+      const glow = ctx!.createRadialGradient(tip, top, 0, tip, top, 32);
+      glow.addColorStop(0, '#f2feff');
+      glow.addColorStop(0.17, '#79caffb0');
+      glow.addColorStop(1, '#2384f600');
+      ctx!.fillStyle = glow;
+      ctx!.globalAlpha = strength * intensity;
+      ctx!.fillRect(tip - 32, top - 32, 64, 64);
+      stroke(streamers, 2, '#398aff', 0.08);
+      stroke(streamers, 0.29, '#9fd8ff', 0.47);
+      stroke(main, 4, '#468cff', 0.12);
+      stroke(main, 1.6, '#69baff', 0.31);
+      stroke(main, 0.54, '#e1f8ff', intensity);
+      stroke(base, 9, '#438aff', 0.13);
+      stroke(base, 3.6, '#77caff', 0.42);
+      stroke(base, 1.1, '#ffffff', 1);
+      stroke(sparks, 0.64, '#e0f5ff', 0.83);
+    }
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  });
 </script>
 
-<div class="seam-light" style:--side={direction} style:--tension={tension} aria-hidden="true">
-  <svg viewBox="0 0 150 146" fill="none">
-    <defs>
-      <linearGradient id={id + '-cool'} x1="0" y1="1" x2="0.84" y2="0">
-        <stop stop-color="#f2fcff" />
-        <stop offset=".28" stop-color="#8ed7e4" stop-opacity=".92" />
-        <stop offset=".68" stop-color="#9fb1dc" stop-opacity=".55" />
-        <stop offset="1" stop-color="#bcecf8" stop-opacity="0" />
-      </linearGradient>
-      <linearGradient id={id + '-warm'} x1="0" y1="1" x2="1" y2="0">
-        <stop stop-color="#fff7da" />
-        <stop offset=".38" stop-color="#edbd82" stop-opacity=".88" />
-        <stop offset=".78" stop-color="#bda2af" stop-opacity=".32" />
-        <stop offset="1" stop-color="#ffebc0" stop-opacity="0" />
-      </linearGradient>
-      <linearGradient id={id + '-spectral'} x1="0" y1="1" x2="0.9" y2="0">
-        <stop stop-color="#fffde8" />
-        <stop offset=".23" stop-color="#90ffff" />
-        <stop offset=".50" stop-color="#a999ff" stop-opacity=".95" />
-        <stop offset=".78" stop-color="#fa91b9" stop-opacity=".68" />
-        <stop offset="1" stop-color="#ffedbd" stop-opacity="0" />
-      </linearGradient>
-    </defs>
-    <path
-      class="cool"
-      fill={'url(#' + id + '-cool)'}
-      d="M18 134C30 95 87 92 76 16L85 6C110 71 59 111 18 134Z"
-    />
-    <path
-      class="warm"
-      fill={'url(#' + id + '-warm)'}
-      d="M18 134C31 116 112 104 132 37L149 16C136 97 79 126 18 134Z"
-    />
-    <path
-      class="spectral"
-      fill={'url(#' + id + '-spectral)'}
-      d="M18 134C24 111 66 108 90 67Q118 26 111 1Q138 46 100 89Q71 118 18 134Z"
-    />
-    <path class="edge" d="M18 134Q29 111 62 101Q105 87 118 70" />
-    <path class="edge far" d="M18 134C31 107 80 87 79 37" />
-    <path class="edge" d="M119 75v-8m-4 4h8 M50 68v-5m-2.5 2.5h5" />
-    <circle class="spark" cx="112" cy="48" r="1.5" />
-    <circle class="spark" cx="88" cy="39" r="1" />
-  </svg>
-</div>
+<canvas
+  bind:this={surface}
+  class="seam-light"
+  class:release
+  width="640"
+  height="340"
+  aria-hidden="true"
+></canvas>
 
 <style>
+  .release {
+    opacity: 0;
+    transition: opacity 228ms cubic-bezier(0.54, 0, 0.65, 1);
+  }
   .seam-light {
     position: absolute;
-    left: var(--seam-x);
-    top: var(--seam-y);
-    width: min(75vw, calc(var(--pack-width) * 1.78));
-    pointer-events: none;
-    transform: translateZ(5px) scaleX(var(--side));
-    transform-origin: left top;
+    left: -110%;
+    top: -78.125%;
+    width: 320%;
+    height: 106.25%;
     z-index: 3;
-  }
-  svg {
-    display: block;
-    width: 100%;
-    overflow: visible;
-    transform: translate(-12%, -91%) scale(calc(0.48 + var(--tension) * 0.52));
-    transform-origin: 12% 91%;
-    opacity: var(--tension);
-  }
-  .cool {
-    filter: drop-shadow(0 0 7px #9ecbe9af);
-  }
-  .warm {
-    filter: drop-shadow(0 0 7px #f8cd82b0);
-  }
-  .spectral {
-    filter: drop-shadow(0 0 6px #a198f6b0);
-  }
-  .edge {
-    stroke: #fffcdf;
-    stroke-width: 0.75;
-    stroke-linecap: round;
-  }
-  .far {
-    stroke: #e4f1ff;
-    opacity: 0.66;
-  }
-  .spark {
-    fill: #fffdf1;
+    transform: translateZ(7px);
+    pointer-events: none;
+    mask-image: linear-gradient(transparent, #000 19%);
   }
 </style>

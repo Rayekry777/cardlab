@@ -64,6 +64,11 @@
       background 0.18s,
       transform 0.16s;
   }
+  :global(body:has(.experience.immersive:not([hidden]))) .home-sound:not(:hover) {
+    color: #edf6ff;
+    border: 1px solid #a2c7eb52;
+    background: #0c192ae8;
+  }
   .home-sound:hover {
     background: #fff;
   }

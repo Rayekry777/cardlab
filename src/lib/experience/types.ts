@@ -80,6 +80,9 @@ export interface PackExperienceProps {
   cards: ExperienceCard[];
   /** Change only after the parent has committed another opening. */
   openingId: string;
+  /** Absolute starting card in the current private-pack page. */
+  slotOffset?: number;
+  privateReplay?: import('./replay').PrivateReplay;
   packTitle?: string;
   wrapper?: { color: string; cover?: string };
   revealStyle?: 'classic' | 'flare' | 'quiet';

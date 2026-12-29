@@ -303,8 +303,8 @@
     height: 100dvh;
     overflow: hidden;
     isolation: isolate;
-    background: #f0efed;
-    color: #444342;
+    background: #091321;
+    color: #edf6ff;
   }
   .pack-stage {
     position: absolute;
@@ -331,6 +331,11 @@
     transition:
       background 0.18s,
       transform 0.16s;
+  }
+  .collection-entry:not(:hover) {
+    background: #0c192ae8;
+    color: #edf6ff;
+    border: 1px solid #a2c7eb52;
   }
   .collection-entry {
     position: absolute;
@@ -378,7 +383,7 @@
   }
   .loading-note {
     font-size: 12px;
-    color: #786f64;
+    color: #b2c7dc;
   }
   .save-error {
     position: fixed;

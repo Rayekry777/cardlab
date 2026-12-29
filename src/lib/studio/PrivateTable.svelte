@@ -1,5 +1,6 @@
 <script lang="ts">
   import PackExperience from '../experience/PackExperience.svelte';
+  import { issuedCard } from '../experience/replay';
   import { appState } from '../app-state.svelte';
   import { renderDesign, type Design } from './project';
   import { nextPack, total, type Batch, type EventRecord } from '../issuance/engine';
@@ -31,14 +32,9 @@
       untrack(() => Math.max(0, Math.floor((event?.faces.indexOf('unseen') ?? 0) / 4) * 4)),
     );
   const visible = $derived(
-    record.pulls.slice(start, start + 4).map((s) => {
-      const d = pool.find((p) => p.id === s.id)!;
-      return {
-        ...renderDesign(d),
-        tier: s.tier,
-        stamp: s.run ? s.serial + '/' + s.run : undefined,
-      };
-    }),
+    record.pulls
+      .slice(start, start + 4)
+      .map((pull) => issuedCard(renderDesign(pool.find((p) => p.id === pull.id)!), pull)),
   );
   async function persist(b: Batch, e: EventRecord) {
     saving = true;
@@ -89,7 +85,7 @@
     ← {trial ? '结束试开' : '返回私人收藏'}
   </button>
   <div class="status">
-    {batch.rules.name}　/　{trial
+    <span>{batch.rules.name}</span>{trial
       ? '试开 · 不入藏'
       : batch.rules.finite
         ? '第 ' + (record.index + 1) + ' / ' + total(batch.rules) + ' 包'
@@ -100,6 +96,8 @@
     <PackExperience
       cards={visible}
       openingId={record.id}
+      slotOffset={start}
+      privateReplay={trial ? 'trial' : 'private'}
       packTitle={batch.rules.name}
       immersive
       wrapper={{ color: batch.rules.color, cover: batch.rules.cover }}
@@ -129,6 +127,8 @@
   .private {
     height: 100dvh;
     position: relative;
+    background: #091321;
+    color: #eef6ff;
   }
   .private :global(.experience) {
     width: 100%;
@@ -139,16 +139,19 @@
   .status {
     position: absolute;
     z-index: 13;
-    border: 0;
-    background: white;
-    padding: 13px 18px;
-    border-radius: 15px;
+    border: 1px solid #a2c7eb52;
+    background: #0c192ae8;
+    color: #edf6ff;
+    padding: 11px 17px;
+    border-radius: 24px;
     font-size: 13px;
-    color: #232629;
+    font-weight: 550;
+    line-height: 20px;
+    box-shadow: 0 4px 20px #0003;
   }
   .back {
-    left: 14px;
-    top: 16px;
+    left: max(14px, env(safe-area-inset-left));
+    top: max(16px, env(safe-area-inset-top));
   }
   .next,
   .status {
@@ -157,18 +160,52 @@
     white-space: nowrap;
   }
   .status {
-    top: 18px;
-    background: transparent;
+    top: max(16px, env(safe-area-inset-top));
+    display: flex;
+    align-items: center;
+    max-width: calc(100% - 370px);
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .status span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #c2d5ed;
+    margin-right: 12px;
+    padding-right: 12px;
+    border-right: 1px solid #a2c7eb52;
   }
   .next {
-    bottom: 3vh;
+    bottom: max(3dvh, env(safe-area-inset-bottom));
+    background: #e2efff;
+    color: #11243a;
+    padding-inline: 25px;
+    font-weight: 650;
+  }
+  .private button:not(:disabled):hover {
+    border-color: #d6ebff;
+    box-shadow: 0 0 22px #84bfff40;
+  }
+  .private button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
   }
   @media (max-width: 740px) {
     .status {
-      top: 59px;
+      top: max(16px, env(safe-area-inset-top));
+      right: calc(54px + max(16px, env(safe-area-inset-right)));
+      left: auto;
+      transform: none;
       font-size: 11px;
-      max-width: 98%;
-      overflow: hidden;
+      max-width: calc(100% - 210px);
+      padding-inline: 12px;
+    }
+    .status span {
+      display: none;
+    }
+    .back {
+      font-size: 12px;
+      padding-inline: 12px;
     }
   }
 </style>

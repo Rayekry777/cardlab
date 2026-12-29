@@ -19,8 +19,6 @@ Adapted code:
 - `src/lib/experience/spring.ts`: damped springs and bounded substep integration.
 - `src/lib/experience/tear.ts`: a 96-segment steerable jagged tear and 8/12-slice
   hinged foil-strip curl, clipped body and exposed metallic tear edge.
-- `src/lib/experience/TearRibbons.svelte` adapts the light-jet geometry to the
-  moving torn edge. `FoilBurst.svelte` draws a short particle burst when the seal separates.
 - `src/lib/experience/PackExperience.svelte`: the pointer-driven tear/relax/open
   sequence, idle pointer response, per-card reveal impulse and in-stage inspection, adapted
   for committed parent results and component cleanup.

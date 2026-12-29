@@ -200,7 +200,7 @@
     </div>
     <label>
       揭晓风格<select bind:value={r.show}>
-        <option value="classic">经典光谱</option><option value="flare">聚光爆发</option><option
+        <option value="classic">雷暴揭晓</option><option value="flare">强化雷暴</option><option
           value="quiet"
         >
           轻量揭晓

@@ -82,7 +82,9 @@
     gap: 7px;
     border-radius: 30px;
     position: absolute;
-    background: #fffc;
+    background: #0c192ae8;
+    color: #edf6ff;
+    border: 1px solid #a2c7eb52;
   }
   .entry {
     left: 104px;

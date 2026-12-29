@@ -2,6 +2,8 @@
   import { onMount, tick, untrack } from 'svelte';
   import { appState, toggleFoil } from '../app-state.svelte';
   import HoloCard from '../experience/HoloCard.svelte';
+  import StormReplay from '../experience/StormReplay.svelte';
+  import { replayCard, type PrivateReplay } from '../experience/replay';
   import type { ExperienceCard } from '../experience/types';
   import type { CardInstance } from '../card-instances';
   import { loadCardInstances } from '../storage';
@@ -14,6 +16,9 @@
     initialBack = false,
     index = 0,
     total = 1,
+    privateReplay,
+    privateSelection,
+    replayQuiet = false,
     onstep,
     onclose,
   }: {
@@ -21,6 +26,13 @@
     initialBack?: boolean;
     index?: number;
     total?: number;
+    privateReplay?: PrivateReplay;
+    privateSelection?: {
+      options: { key: string; label: string }[];
+      key: string;
+      select: (key: string) => void;
+    };
+    replayQuiet?: boolean;
     onstep?: (offset: number) => void;
     onclose: () => void;
   } = $props();
@@ -33,6 +45,9 @@
   let compareBefore = $state(false);
   let zoomTrigger = $state<HTMLAnchorElement>();
   let copy = $derived(card.instance ?? copies.find((item) => item.id === copyId) ?? copies[0]);
+  const replay = $derived(replayCard(card, copy, privateReplay));
+  let playing = $state.raw<ExperienceCard>();
+  let replayTrigger = $state<HTMLButtonElement>();
   let art = $derived(back ? card.backArt : card.frontArt);
   let repairSource = $derived(art?.treatment === 'ai-restored' ? art.scanUrl : undefined);
   let before = $derived(compareBefore && !!repairSource);
@@ -111,6 +126,12 @@
     zoomed = false;
     await tick();
     zoomTrigger?.focus({ preventScroll: true });
+  }
+
+  async function closeReplay() {
+    playing = undefined;
+    await tick();
+    replayTrigger?.focus({ preventScroll: true });
   }
 </script>
 
@@ -196,6 +217,9 @@
     </div>
     <section class="details">
       {#if back && card.backSimulated}<strong>临时模拟 · 背面待核实</strong>
+      {:else if !back && card.imageKind === 'product-promotion'}<strong>
+          宣传图 · 实物工艺待核实
+        </strong>
       {:else if !back && card.derivedVisual}<strong>
           临时模拟 · {card.imageKind === 'template'
             ? '系列模板'
@@ -204,7 +228,30 @@
               : '共享母版'}
         </strong>{/if}
       {#if card.stamp}<b>模拟印号 {card.stamp}</b>{/if}
-      <p class="series">{card.id.startsWith('base:') ? '基础卡' : '平行与特卡'} · #{card.number}</p>
+      <div class="series-line">
+        <p class="series">
+          {privateReplay === 'trial'
+            ? '试开 · 不入藏'
+            : privateReplay
+              ? '私人收藏'
+              : card.id.startsWith('base:')
+                ? '基础卡'
+                : '平行与特卡'} · #{card.number}
+        </p>
+        {#if replay}
+          <button
+            class="replay"
+            type="button"
+            bind:this={replayTrigger}
+            onclick={() => (playing = replay)}
+          >
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14">
+              <path fill="currentColor" d="M3 1.7 12 7 3 12.3z" />
+            </svg>
+            重看特写
+          </button>
+        {/if}
+      </div>
       <h2>{card.name}</h2>
       <p>{card.team}</p>
       <dl>
@@ -216,6 +263,26 @@
             <dt>收藏数量</dt>
             <dd>{card.owned} 张</dd>
           </div>{/if}
+        {#if privateSelection}
+          <div>
+            <dt>发行记录</dt>
+            <dd class="serial">
+              {#if privateSelection.options.length > 1}
+                <select
+                  aria-label="选择持有的藏品"
+                  value={privateSelection.key}
+                  onchange={(event) => privateSelection?.select(event.currentTarget.value)}
+                >
+                  {#each privateSelection.options as item (item.key)}
+                    <option value={item.key}>{item.label}</option>
+                  {/each}
+                </select>
+              {:else}
+                {privateSelection.options[0]?.label}
+              {/if}
+            </dd>
+          </div>
+        {/if}
         {#if copy}
           <div>
             <dt>本地藏品号</dt>
@@ -299,33 +366,41 @@
   </div>
 </dialog>
 
+{#if playing && playing === replay}
+  <StormReplay card={playing} quiet={replayQuiet} onclose={closeReplay} />
+{/if}
+
 {#if zoomed && original}
-  {#key raw}
-    <PrintLoupe
-      composite={!back &&
-      !raw &&
-      !before &&
-      (card.layerUrl || card.overlayUrl || card.derivedVisual)
-        ? card
-        : undefined}
-      {master}
-      src={raw ? original : (print ?? original)}
-      preview={raw || !print
-        ? back
-          ? displayedCard.backThumbnailUrl
-          : displayedCard.thumbnailUrl
-        : back
-          ? displayedCard.backTileUrl
-          : displayedCard.galleryTileUrl}
-      printWidth={back ? card.backWidth : card.width}
-      printHeight={back ? card.backHeight : card.height}
-      title={card.name}
-      side={back ? '卡背' : '正面'}
-      showRaw={raw}
-      ontoggle={print ? () => (raw = !raw) : undefined}
-      onclose={closeLoupe}
-    />
-  {/key}
+  <PrintLoupe
+    composite={!before ? card : undefined}
+    reverse={back}
+    {master}
+    src={raw ? original : (print ?? original)}
+    preview={raw || !print
+      ? back
+        ? displayedCard.backThumbnailUrl
+        : displayedCard.thumbnailUrl
+      : back
+        ? displayedCard.backTileUrl
+        : displayedCard.galleryTileUrl}
+    printWidth={back ? card.backWidth : card.width}
+    printHeight={back ? card.backHeight : card.height}
+    title={card.name}
+    side={back
+      ? card.backReferenceOnly
+        ? '卡背 · 待换源'
+        : '卡背'
+      : card.imageKind === 'product-promotion'
+        ? '正面 · 宣传参考'
+        : card.referenceOnly
+          ? '正面 · 待换源'
+          : card.photographedGlare
+            ? '正面 · 实拍反光'
+            : '正面'}
+    showRaw={raw}
+    ontoggle={print ? () => (raw = !raw) : undefined}
+    onclose={closeLoupe}
+  />
 {/if}
 
 <style>
@@ -464,6 +539,31 @@
     align-self: center;
     min-width: 0;
     padding: 55px clamp(22px, 2.8vw, 40px) 26px;
+  }
+  .series-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .replay {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 9px 14px 9px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 24px;
+    color: #f0f6ff;
+    background: #1c334b;
+  }
+  .replay:hover {
+    background: #284865;
+  }
+  .replay:focus-visible {
+    outline: 2px solid #1c334b;
+    outline-offset: 3px;
   }
   p,
   dl,

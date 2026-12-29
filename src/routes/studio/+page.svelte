@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import Designer from '../../lib/studio/Designer.svelte';
   import RuleEditor from '../../lib/studio/RuleEditor.svelte';
   import PrivateTable from '../../lib/studio/PrivateTable.svelte';
@@ -19,6 +19,8 @@
   } from '../../lib/studio/store';
   import { total, type Batch, type EventRecord } from '../../lib/issuance/engine';
   import HoloCard from '../../lib/experience/HoloCard.svelte';
+  import CardInspector from '../../lib/ui/CardInspector.svelte';
+  import { issuedCard, privateCopies } from '../../lib/experience/replay';
   import { levels } from '../../lib/experience/reveal';
   const admin = import.meta.env.DEV || import.meta.env.MODE === 'admin';
   const tabs = ['制卡', '卡包规则', '私人收藏', '文件与备份', ...(admin ? ['管理后台'] : [])];
@@ -30,8 +32,9 @@
     updating = $state(false);
   let data = $state.raw<Workspace>(empty());
   let game = $state.raw<{ batch: Batch; pool: Design[]; trial: boolean; event?: EventRecord }>();
-  let inspection = $state.raw<Design>(),
-    reverse = $state(false);
+  let inspection = $state<string>();
+  let selectedPrint = $state('');
+  let opener: HTMLElement | undefined;
   let version = 0,
     writing: string | undefined,
     dirty = $state(false),
@@ -41,12 +44,32 @@
   let upload = $state.raw<Awaited<ReturnType<typeof previewImport>>>();
   let page = $state(1);
   let adopting = $state(false);
-  const owned = $derived(
-    data.events.flatMap((e) =>
-      e.pulls.flatMap((p, i) => (e.faces[i] === 'unseen' ? [] : [{ ...p, batch: e.batch }])),
-    ),
-  );
+  const owned = $derived(privateCopies(data.events));
   const collection = $derived(data.published.filter((p) => owned.some((x) => x.id === p.id)));
+  const inspected = $derived(inspection && collection.find((design) => design.id === inspection));
+  const prints = $derived(inspection ? owned.filter((item) => item.id === inspection) : []);
+  const print = $derived(prints.find((item) => item.key === selectedPrint));
+  const batches = $derived(new Map(data.batches.map((b) => [b.id, b.rules])));
+  const printOptions = $derived(
+    prints.map((item) => ({
+      key: item.key,
+      label: [
+        batches.get(item.batch)?.name,
+        item.batch.slice(0, 8),
+        '第 ' + (item.packIndex + 1) + ' 包',
+        '第 ' + (item.slotIndex + 1) + ' 张',
+        item.run ? item.serial + '/' + item.run : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    })),
+  );
+  async function closeInspection() {
+    inspection = undefined;
+    await tick();
+    opener?.focus({ preventScroll: true });
+    opener = undefined;
+  }
   const current = $derived(data.projects.find((p) => p.id === selected) ?? data.projects[0]);
   const waiting = $derived(data.events.filter((e) => e.faces.includes('unseen')));
   function notice(s: string) {
@@ -371,14 +394,15 @@
               <div class="specimen">
                 <HoloCard
                   card={renderDesign(p)}
-                  onactivate={() => {
-                    inspection = p;
-                    reverse = false;
+                  onactivate={(event) => {
+                    if (event.currentTarget instanceof HTMLElement) opener = event.currentTarget;
+                    selectedPrint = items[0].key;
+                    inspection = p.id;
                   }}
                 />
                 <h3>{p.name} × {items.length}</h3>
                 <small>
-                  {levels[p.tier]}　{items
+                  {levels[items[0].tier]}　{items
                     .filter((x) => x.run)
                     .slice(0, 8)
                     .map((x) => x.serial + '/' + x.run)
@@ -448,18 +472,20 @@
         {/await}
       {/if}
     </div>
-    {#if inspection}
-      <div class="inspect">
-        <div>
-          <HoloCard
-            card={renderDesign(inspection)}
-            showBack={reverse}
-            onactivate={() => (reverse = !reverse)}
-          /><button onclick={() => (inspection = undefined)}>关闭检视</button>
-        </div>
-      </div>
-    {/if}
   </div>
+  {#if inspected && print}
+    <CardInspector
+      card={issuedCard(renderDesign(inspected), print)}
+      privateReplay="private"
+      replayQuiet={batches.get(print.batch)?.show === 'quiet'}
+      privateSelection={{
+        options: printOptions,
+        key: print.key,
+        select: (key) => (selectedPrint = key),
+      }}
+      onclose={closeInspection}
+    />
+  {/if}
 {/if}
 {#if message}<div class="toast" role="status">{message}</div>{/if}
 
@@ -697,21 +723,6 @@
   .specimen {
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-  .inspect {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    background: #090b12ed;
-    display: grid;
-    place-items: center;
-    text-align: center;
-  }
-  .inspect > div {
-    width: min(78vw, 53vh);
-  }
-  .inspect button {
-    margin-top: 22px;
   }
   @media (max-width: 900px) {
     header {

@@ -4,8 +4,18 @@
   import { appState } from '../app-state.svelte';
   import CardInspector from '../ui/CardInspector.svelte';
   import wrapperFolds from './wrapper-folds.svg?url';
-  import FoilBurst from './FoilBurst.svelte';
-  import TearRibbons from './TearRibbons.svelte';
+  import StormSky from './StormSky.svelte';
+  import {
+    RevealDirector,
+    framing,
+    launchTime,
+    contactSeconds,
+    shake as shakeStage,
+    observePrint,
+    weather,
+    type Cue,
+  } from './reveal-director';
+  import { levels } from './reveal';
   import { quality } from '../render/quality.svelte';
   import SeamLight from './SeamLight.svelte';
   import { createExperienceAudio } from './audio';
@@ -20,12 +30,14 @@
     dealInterval,
     type ReleaseOrigin,
   } from './layout';
-  import type { ExperiencePhase, PackExperienceProps } from './types';
+  import type { ExperienceCard, ExperiencePhase, PackExperienceProps } from './types';
   import type { CardFaceState } from '../domain';
 
   let {
     cards,
     openingId,
+    slotOffset = 0,
+    privateReplay,
     packTitle = 'CHROME / HOBBY',
     wrapper,
     revealStyle = 'classic',
@@ -45,6 +57,14 @@
     import.meta.env.MODE === 'public' ? undefined : 'url("/previews/hobby-wrapper/front.webp")';
   const wrapperBack =
     import.meta.env.MODE === 'public' ? undefined : 'url("/previews/hobby-wrapper/back.webp")';
+  // Keep the actual edition out of the sleeve DOM until the edge callback.
+  const anonymous: ExperienceCard = {
+    id: 'sleeve',
+    name: '',
+    number: '',
+    subtitle: '',
+    material: 'chrome',
+  };
   let phase = $state<ExperiencePhase>('sealed');
   let entering = $state(false);
   let floating = $state(true);
@@ -67,8 +87,10 @@
   let progress = $state(0);
   let seamSpeed = $state(0);
   let packView = $state({ x: 0, y: 0, rx: 0, ry: 0, rz: 0, squeeze: 0, flapX: 0, flapZ: 0 });
+  let stripEdge = $state('');
+  let releaseAge = 0;
   let releaseElapsed = $state(0);
-  let burstOrigin = $state<{ x: number; y: number; width: number } | null>(null);
+  let hidden = $state(false);
   let landingCues = $state<number[]>([]);
   let stageElement: HTMLElement;
   let packElement: HTMLDivElement;
@@ -82,7 +104,7 @@
   let clock = $state(0);
   let direction = $state(1);
   let geometry = $state.raw(new TearGeometry());
-  let audio: ReturnType<typeof createExperienceAudio> | undefined;
+  let audio = $state.raw<ReturnType<typeof createExperienceAudio>>();
   let peekTimer: ReturnType<typeof setTimeout> | undefined;
   let completedOpening = '';
   let ignoreClick = false;
@@ -96,9 +118,16 @@
   let kicks = $state.raw<number[]>([]);
   let seenOnTable = $state<boolean[]>([]);
   let pendingEdges = new Map<number, boolean>();
-  let stageLightId = 0;
-  let edgeLight = $state<Record<number, number>>({});
-  let stageLight = $state<{ id: number; x: number; y: number } | null>(null);
+  let cue = $state.raw<Cue | null>(null);
+  let field = $state(0);
+  let impactCount = $state(0);
+  let director = new RevealDirector(0);
+  let clearCue: ReturnType<typeof setTimeout> | undefined;
+  const skyLevel = $derived(quality.skyLevel);
+  const still = $derived(reducedMotion || revealStyle === 'quiet');
+  const suspended = $derived(paused || hidden || inspectIndex !== null);
+  const feature = $derived(cue?.kind === 'reveal' ? cue.slot - slotOffset : -1);
+  const central = $derived(feature >= 0 && (cue?.tier ?? 0) > 1);
   let inspectionTrigger: HTMLElement | null = null;
   let releaseOrigin = $state.raw<ReleaseOrigin>({ x: 0, y: 0, rotation: 0, packHeight: 420 });
   let cardWidth = $derived(packWidth * 0.84);
@@ -134,7 +163,11 @@
   const flapX = new SpringValue(0, 0.3, 0.2);
   const flapZ = new SpringValue(0, 0.28, 0.35);
   const springs = [...Object.values(pose), tear, flapX, flapZ];
-  let revealedCount = $derived(facing.filter((side) => side !== 'unseen').length);
+  let revealedCount = $derived(
+    immersive
+      ? seenOnTable.filter(Boolean).length
+      : facing.filter((side) => side !== 'unseen').length,
+  );
   let inspectedCard = $derived(inspectIndex === null ? undefined : cards[inspectIndex]);
   let fanStyles = $derived(cards.map((_, index) => fanStyle(index)));
   let opened = $derived(phase === 'releasing' || phase === 'spread');
@@ -143,8 +176,73 @@
     `${cards.filter((card) => card.material !== 'chrome').length} 张带虹彩材质的卡面。提示只读取本包既定结果。`,
   );
 
+  let shocks: Animation[] = [];
+  // Hand a close-up back to its slot without snapping even if interrupted.
+  // Resizing the print changes its transform origin and percentage offsets.
+  function returnToFan() {
+    const card = stageElement?.querySelector<HTMLElement>('.fan-card.hero');
+    if (!card || !card.offsetWidth) return;
+    const from = new DOMMatrixReadOnly(getComputedStyle(card).transform);
+    const width = card.offsetWidth,
+      height = card.offsetHeight;
+    void tick().then(() => {
+      if (
+        !mounted ||
+        !card.isConnected ||
+        card.classList.contains('feature') ||
+        suspended ||
+        still ||
+        !card.offsetWidth
+      )
+        return;
+      const start = new DOMMatrix()
+        .translate((width - card.offsetWidth) / 2, (height - card.offsetHeight) / 2)
+        .multiply(from)
+        .scale(width / card.offsetWidth);
+      card.animate(
+        [
+          { transform: start.toString(), zIndex: 55 },
+          { transform: getComputedStyle(card).transform, zIndex: 55 },
+        ],
+        { duration: 245, easing: 'cubic-bezier(.32,0,.23,1)' },
+      );
+    });
+  }
+  function endShot(interrupted = false) {
+    if (interrupted && cue?.kind === 'reveal' && !still && !suspended) {
+      if (central) returnToFan();
+      audio?.stopStorm();
+    }
+    for (const item of shocks) item.cancel();
+    shocks = [];
+    if (clearCue !== undefined) clearTimeout(clearCue);
+    clearCue = undefined;
+    cue = null;
+  }
+  function stopShow() {
+    endShot();
+    pendingEdges.clear();
+    audio?.stopStorm();
+  }
+  function play(next: Cue | null) {
+    if (!next || !mounted || suspended || still) return;
+    endShot(true);
+    cue = next;
+    if (next.impact) {
+      impactCount++;
+      audio?.strike(next.kind === 'tear' ? 0 : next.tier, next.x / stageWidth);
+      if (skyLevel > 1) shocks = shakeStage(stageElement, next, coarsePointer);
+    }
+    clearCue = setTimeout(() => {
+      if (cue === next) endShot();
+    }, next.duration);
+  }
+
   function reset(id: string, restore = false): void {
-    burstOrigin = null;
+    stopShow();
+    impactCount = 0;
+    field = Math.floor(Math.random() * 0x100000000);
+    director = new RevealDirector(field);
     landingCues = [];
     if (grabElement && drag && grabElement.hasPointerCapture(drag.id))
       grabElement.releasePointerCapture(drag.id);
@@ -160,8 +258,6 @@
     kicks = cards.map(() => 0);
     seenOnTable = cards.map((_, index) => restore && cardFaces?.[index] !== 'unseen');
     pendingEdges.clear();
-    edgeLight = {};
-    stageLight = null;
     seamSpeed = 0;
     clearTimeout(touchTimeout);
     committing = false;
@@ -180,6 +276,7 @@
       typeof window !== 'undefined' &&
       immersive &&
       !restore &&
+      revealStyle !== 'quiet' &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     entryElapsed = 0;
     if (entering) {
@@ -220,10 +317,7 @@
   });
   $effect(() => {
     if (paused) {
-      burstOrigin = null;
-      stageLight = null;
-      edgeLight = {};
-      pendingEdges.clear();
+      stopShow();
       untrack(() => {
         cancelAnimationFrame(raf);
         raf = 0;
@@ -237,15 +331,73 @@
     } else untrack(schedule);
   });
 
+  $effect(() => {
+    if (suspended || still) untrack(stopShow);
+  });
+
+  $effect(() => {
+    const scene =
+      suspended || still || !immersive
+        ? 'off'
+        : phase === 'spread'
+          ? revealedCount < cards.length
+            ? 'waiting'
+            : 'settled'
+          : phase;
+    audio?.setScene(scene);
+  });
+
+  $effect(() => {
+    if (!immersive || still || opened) return;
+    const sleeve = new Image();
+    sleeve.src = '/textures/cardlab-flight.webp';
+    void sleeve.decode().catch(() => {});
+  });
+  // Warm prints without attaching revealing image attributes to a sleeve.
+  $effect(() => {
+    if (!immersive || !opened || suspended) return;
+    const pending = untrack(() => cards.filter((_, i) => !seenOnTable[i]));
+    const images = pending.map((card) => {
+      const image = new Image();
+      const src = card.galleryPreviewUrl ?? card.frontPrintUrl ?? card.frontUrl;
+      if (src) {
+        image.decoding = 'async';
+        image.src = src;
+      }
+      return image;
+    });
+    return () => {
+      images.length = 0;
+    };
+  });
+
+  $effect(() => {
+    if (
+      !immersive ||
+      phase !== 'spread' ||
+      suspended ||
+      still ||
+      effectiveMuted ||
+      revealedCount >= cards.length
+    )
+      return;
+    const delay = 980 + (weather(field, 25) % 1700);
+    const timer = setTimeout(() => {
+      if (!cue && !suspended) audio?.strike(-1);
+    }, delay);
+    return () => clearTimeout(timer);
+  });
   function schedule(): void {
-    if (!mounted || paused || raf) return;
+    if (!mounted || paused || hidden || raf) return;
     previousTime = performance.now();
     raf = requestAnimationFrame(animate);
   }
   function animate(now: number): void {
     raf = 0;
     if (!mounted || paused) return;
-    const frameSeconds = Math.max(0, (now - previousTime) / 1000);
+    // A queued frame may carry a timestamp from before the opening write.
+    now = Math.max(now, previousTime);
+    const frameSeconds = (now - previousTime) / 1000;
     const dt = Math.min(frameSeconds, 0.05);
     if (entering) {
       entryElapsed += frameSeconds;
@@ -253,7 +405,7 @@
     }
     previousTime = now;
     clock += dt;
-    if (immersive && !opened && !reducedMotion && !disabled) {
+    if (immersive && !opened && !still && !disabled) {
       const damping = drag?.moved ? 0.25 : 1;
       const nx = pointer.inside ? clamp((pointer.x / stageWidth) * 2 - 1, -1, 1) : 0;
       const ny = pointer.inside ? clamp((pointer.y / stageHeight) * 2 - 1, -1, 1) : 0;
@@ -270,22 +422,26 @@
     stepSprings(springs, dt);
     progress = clamp(tear.x, 0, 1);
     if (phase === 'tearing' && !committing) {
-      seamSpeed = reducedMotion ? 0 : Math.min(1, Math.abs(tear.v) * 0.42);
+      seamSpeed = still ? 0 : Math.min(1, Math.abs(tear.v) * 0.42);
       if (!tearFrame || !tear.settled)
         tearFrame = geometry.frame(
           progress,
           direction,
           packElement?.offsetWidth ?? 250,
           coarsePointer ? 8 : 12,
-          reducedMotion ? 0 : tear.v,
+          still ? 0 : tear.v,
           clock,
         );
-      audio?.setRip(Math.min(1, Math.abs(tear.v) * 0.3));
+      audio?.setRip(
+        Math.min(1, Math.abs(tear.v) * 0.34),
+        progress,
+        direction > 0 ? progress : 1 - progress,
+      );
       if (progress > 0.985 && tear.to >= 1) void releaseCards();
     } else audio?.setRip(0);
     if (phase === 'releasing') {
       const previousElapsed = releaseElapsed;
-      const duration = reducedMotion
+      const duration = still
         ? 0
         : immersive
           ? orbitBegins(cards.length, releaseOrigin.packHeight) +
@@ -293,13 +449,14 @@
             orbitDuration +
             landingDuration
           : 1.05;
-      releaseElapsed = Math.min(duration, releaseElapsed + frameSeconds);
-      if (immersive && !reducedMotion && !document.hidden && frameSeconds < 0.25) {
+      releaseAge += frameSeconds;
+      releaseElapsed = Math.min(duration, immersive ? launchTime(releaseAge) : releaseAge);
+      if (immersive && !still && !document.hidden) {
         const firstLanding = orbitBegins(cards.length, releaseOrigin.packHeight) + orbitDuration;
         for (let i = 0; i < cards.length; i++) {
           const landing = firstLanding + i * dealInterval;
           if (previousElapsed < landing && releaseElapsed >= landing) {
-            audio?.land(i, cards.length);
+            if (frameSeconds < 0.25) audio?.land(i, cards.length);
             landingCues = [...landingCues, i];
           }
         }
@@ -309,7 +466,7 @@
         if (immersive && openedByKeyboard) void focusFirstCard();
       }
     }
-    if (immersive && phase === 'spread' && !reducedMotion) {
+    if (immersive && phase === 'spread' && !still) {
       const target = touchCard?.index ?? focusedCard;
       for (let i = 0; i < hoverSprings.length; i++) hoverSprings[i].to = i === target ? 1 : 0;
       if (hoverSprings.some((spring) => !spring.settled)) {
@@ -325,22 +482,19 @@
       packView = {
         x:
           pose.x.x +
-          (immersive && opened && !reducedMotion
-            ? direction * Math.min(1, releaseElapsed) * 110
-            : 0),
+          (immersive && opened && !still ? direction * Math.min(1, releaseElapsed) * 110 : 0),
         y:
           pose.y.x +
-          (immersive && opened && !reducedMotion
+          (immersive && opened && !still
             ? packHeight * (2.1 * releaseElapsed + 4.7 * releaseElapsed ** 2)
             : 0),
         rx: pose.rx.x,
         ry:
           pose.ry.x +
-          (immersive && opened && !reducedMotion
+          (immersive && opened && !still
             ? direction * 155 * Math.min(1, releaseElapsed / 0.37)
             : 0),
-        rz:
-          pose.rz.x + (immersive && opened && !reducedMotion ? direction * 68 * releaseElapsed : 0),
+        rz: pose.rz.x + (immersive && opened && !still ? direction * 68 * releaseElapsed : 0),
         squeeze: pose.squeeze.x,
         flapX: flapX.x,
         flapZ: flapZ.x,
@@ -349,15 +503,15 @@
       !document.hidden &&
       (entering ||
         phase === 'releasing' ||
-        springs.some((spring) => !spring.settled) ||
-        (!reducedMotion &&
+        (phase !== 'spread' && springs.some((spring) => !spring.settled)) ||
+        (!still &&
           (hoverSprings.some((spring) => !spring.settled) ||
             flipSprings.some((spring) => !spring.settled))))
     )
       raf = requestAnimationFrame(animate);
   }
   function catchPack(): void {
-    if (!immersive || !floating || !packElement || reducedMotion) return;
+    if (!immersive || !floating || !packElement || still) return;
     // Transfer the compositor's exact resting pose to the springs at the moment of contact.
     const current = getComputedStyle(packElement).transform;
     if (current !== 'none') {
@@ -394,8 +548,19 @@
       0,
       clock,
     );
+    // Ignore storage latency and any frame queued before the commit.
+    releaseAge = 0;
+    previousTime = performance.now();
     releaseElapsed = 0;
     const seam = Math.max(...geometry.vertices.map((v) => v.y));
+    stripEdge =
+      'polygon(0 0,100% 0,' +
+      geometry.vertices
+        .slice()
+        .reverse()
+        .map(({ x, y }) => x + '% ' + y + '%')
+        .join(',') +
+      ')';
     releasePackY = pose.y.x;
     releaseTilt = { rx: pose.rx.x, ry: pose.ry.x, flapX: flapX.x, flapZ: flapZ.x };
     releaseOrigin = {
@@ -404,39 +569,44 @@
       rotation: pose.rz.x,
       packHeight,
     };
-    if (immersive && !paused && !reducedMotion && !skipAnimation) {
+    if (immersive && !suspended && !still && !skipAnimation) {
       const pack = packElement.getBoundingClientRect();
       const stage = stageElement.getBoundingClientRect();
-      burstOrigin = {
-        x: pack.left - stage.left + pack.width / 2,
-        y: pack.top - stage.top + pack.height * 0.13,
-        width: pack.width,
-      };
+      play(
+        director.tear({
+          x: pack.left - stage.left + pack.width / 2,
+          y: pack.top - stage.top + pack.height * 0.13,
+        }),
+      );
     }
     seenOnTable = cards.map((_, i) => facing[i] === 'front');
-    phase = reducedMotion || skipAnimation ? 'spread' : 'releasing';
+    phase = still || skipAnimation ? 'spread' : 'releasing';
     if (immersive) {
       entering = false;
       if (phase === 'spread' && openedByKeyboard) void focusFirstCard();
     }
     peekVisible = false;
     audio?.setRip(0);
-    if (!paused) audio?.burst();
+    if (!suspended && !skipAnimation && !still) audio?.burst();
+    if (phase === 'spread') {
+      for (const spring of Object.values(pose)) spring.reset();
+      return;
+    }
     pose.y.to = immersive ? 0 : 145;
     pose.rx.to = pose.ry.to = 0;
-    pose.rz.to = direction * 14;
+    pose.rz.to = immersive ? pose.rz.x : direction * 14;
     schedule();
   }
   function finishTear(): void {
     if (disabled || paused || committing || !cards.length || opened) return;
     audio?.unlock();
     catchPack();
-    if (reducedMotion) {
+    if (still) {
       void releaseCards();
       return;
     }
     phase = 'tearing';
-    tear.configure(immersive ? (tear.to ? 0.18 : 0.52) : 0.38, 0.03);
+    tear.configure(immersive ? (tear.to ? 0.29 : 0.61) : 0.38, 0.03);
     tear.to = 1;
     flapX.to = -38;
     flapZ.to = 24;
@@ -447,7 +617,7 @@
     if (phase === 'releasing') {
       releaseElapsed = 2;
       phase = 'spread';
-      burstOrigin = null;
+      stopShow();
       entering = false;
       landingCues = [];
       audio?.setRip(0);
@@ -469,7 +639,7 @@
     lastShake = now;
     audio?.unlock();
     audio?.shake();
-    if (!reducedMotion) {
+    if (!still) {
       pose.x.v += 410;
       pose.y.v -= 170;
       pose.rz.v -= 210;
@@ -592,9 +762,11 @@
     if (!opened || paused || (immersive && phase !== 'spread') || disabled) return;
     audio?.unlock();
     const toFront = facing[index] !== 'front';
-    if (immersive) pendingEdges.set(index, toFront && facing[index] === 'unseen');
-    else audio?.flip(index, cards.length);
-    if (immersive && !reducedMotion) {
+    if (immersive) {
+      endShot(true);
+      pendingEdges.set(index, toFront && facing[index] === 'unseen');
+    } else audio?.flip(index, cards.length);
+    if (immersive && !still) {
       flipSprings[index].v = Math.min(1050, flipSprings[index].v + (toFront ? 820 : 450));
       schedule();
     }
@@ -602,21 +774,24 @@
     else localFaces[index] = facing[index] === 'front' ? 'back' : 'front';
   }
   function revealEdge(index: number, front: boolean): void {
-    if (front) seenOnTable[index] = true;
+    if (front || facing[index] === 'back') seenOnTable[index] = true;
     if (!pendingEdges.has(index) || paused || phase !== 'spread') return;
     const first = pendingEdges.get(index);
     pendingEdges.delete(index);
     const card = cards[index];
-    const run = card.instance?.serial?.printRun;
-    const limited = (!!run && run <= 25) || (card.tier ?? 0) >= 3;
-    const foil = card.material !== 'chrome' || !!run || !!card.tier;
-    audio?.flip(index, cards.length, first && foil ? (limited ? 'limited' : 'foil') : 'paper');
-    if (!first || !foil || reducedMotion || revealStyle === 'quiet') return;
-    edgeLight[index] = (edgeLight[index] ?? 0) + 1;
-    if ((run && run <= 5) || (card.tier ?? 0) >= 3 || revealStyle === 'flare') {
-      const slot = slots[index];
-      stageLight = { id: ++stageLightId, x: stageWidth / 2 + slot.x, y: stageHeight / 2 + slot.y };
-    }
+    const tier = card.tier ?? 0;
+    audio?.flip(index, cards.length);
+    if (!front || !first || still || suspended || !tier) return;
+    const slot = slots[index];
+    const center = tier >= 2;
+    play(
+      director.first(
+        slotOffset + index,
+        tier,
+        { x: stageWidth / 2 + (center ? 0 : slot.x), y: stageHeight / 2 + (center ? -10 : slot.y) },
+        performance.now(),
+      ),
+    );
   }
   function revealAll(): void {
     if (!opened) return;
@@ -629,6 +804,7 @@
       turnCard(index);
       return;
     }
+    stopShow();
     inspectionTrigger = trigger ?? null;
     inspectIndex = index;
     if (immersive) return;
@@ -644,16 +820,7 @@
     inspectionTrigger = null;
   }
   function measureFace(wrapper: HTMLElement, index: number) {
-    const button = wrapper.querySelector('.holo-card');
-    if (!immersive || !button) return;
-    // ResizeObserver reports untransformed dimensions only when the visible face changes size.
-    // Foil shimmer, tilt, and the physics loop do not invalidate these readings.
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      if (width && height) ratios[index] = width / height;
-    });
-    observer.observe(button);
-    return { destroy: () => observer.disconnect() };
+    if (immersive) return observePrint(wrapper, (ratio) => (ratios[index] = ratio));
   }
   function projectShadow(index: number, angle: number): void {
     // A card viewed edge-on still casts a thin shadow from the oblique studio light.
@@ -663,7 +830,7 @@
   function fanStyle(index: number): string {
     if (immersive) {
       const slot = slots[index];
-      const inFlight = phase === 'releasing' && !reducedMotion;
+      const inFlight = phase === 'releasing' && !still;
       const view = inFlight
         ? releasedCardPose(
             slot,
@@ -676,8 +843,8 @@
             ratios[index] > 1,
           )
         : slot;
-      const lift = reducedMotion ? 0 : (lifts[index] ?? 0);
-      const kick = reducedMotion ? 0 : (kicks[index] ?? 0);
+      const lift = still ? 0 : (lifts[index] ?? 0);
+      const kick = still ? 0 : (kicks[index] ?? 0);
       const zIndex = inFlight
         ? Math.round(view.z * 10) + 4000
         : lift > 0.05 || kick > 1
@@ -697,7 +864,7 @@
         --fan-yaw:${view.yaw ?? 0}deg;
         --fan-scale:${view.scale};
         --shadow-y:${view.y + 3 + altitude * 0.16}px;
-        --shadow-blur:${2 + Math.min(28, altitude * 0.16)}px;
+        --shadow-blur:${inFlight ? 10 : 3}px;
         --shadow-alpha:${shadowOpacity};
         --reveal-delay:0ms;
         z-index:${zIndex}`;
@@ -708,11 +875,28 @@
     const x = spread ? middle * spacing : middle * 2;
     const y = spread ? Math.abs(middle) * 15 - 18 : 76 + index * 2;
     const rotation = spread ? middle * 7 : middle;
-    return `--fan-x:${x}px;--fan-y:${y}px;--fan-r:${rotation}deg;--reveal-delay:${reducedMotion ? 0 : index * 32}ms;z-index:${facing[index] === 'front' ? cards.length + index : cards.length - index}`;
+    return `--fan-x:${x}px;--fan-y:${y}px;--fan-r:${rotation}deg;--reveal-delay:${still ? 0 : index * 32}ms;z-index:${facing[index] === 'front' ? cards.length + index : cards.length - index}`;
+  }
+
+  function quickTurn(index: number) {
+    if (disabled || phase !== 'spread' || suspended || facing[index] !== 'unseen') return;
+    stageElement
+      .querySelector<HTMLButtonElement>('[data-card-index="' + index + '"] > .holo-card')
+      ?.focus({ preventScroll: true });
+    turnCard(index);
   }
 
   function movePointer(event: PointerEvent): void {
     if (!immersive || paused || inspectIndex !== null || !stageElement) return;
+    if (central) {
+      if (
+        event.type === 'pointermove' &&
+        event.buttons &&
+        Math.hypot(event.movementX, event.movementY) > 1
+      )
+        endShot(true);
+      else return;
+    }
     const bounds = stageElement.getBoundingClientRect();
     const x = event.clientX - bounds.left;
     const y = event.clientY - bounds.top;
@@ -759,6 +943,11 @@
     schedule();
   }
   function keydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && cue && !suspended) {
+      endShot(true);
+      audio?.stopStorm();
+      return;
+    }
     if (
       !immersive ||
       paused ||
@@ -779,6 +968,7 @@
           ? 0
           : buttons.length - 1
         : clamp(current + delta, 0, buttons.length - 1);
+    endShot(true);
     buttons[chosen]?.focus({ preventScroll: true });
     event.preventDefault();
   }
@@ -811,9 +1001,15 @@
     });
     observer.observe(stageElement);
     const visibility = () => {
-      if (document.hidden) audio?.setRip(0);
-      else schedule();
+      hidden = document.hidden;
+      if (hidden) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        stopShow();
+        audio?.setRip(0);
+      } else schedule();
     };
+    visibility();
     document.addEventListener('visibilitychange', visibility);
     const leaveStage = () => {
       pointer.inside = false;
@@ -823,6 +1019,7 @@
     document.documentElement.addEventListener('pointerleave', leaveStage);
     return () => {
       mounted = false;
+      stopShow();
       cancelAnimationFrame(raf);
       clearTimeout(peekTimer);
       clearTimeout(touchTimeout);
@@ -885,7 +1082,11 @@
 <section
   class="experience"
   data-entering={entering}
-  class:reduced={reducedMotion}
+  data-storm={cue?.kind}
+  data-storm-slot={feature >= 0 ? cue?.slot : undefined}
+  data-storm-tier={feature >= 0 ? cue?.tier : undefined}
+  data-impact={impactCount}
+  class:reduced={still}
   class:immersive
   class:opened
   class:releasing={phase === 'releasing'}
@@ -903,35 +1104,16 @@
     <div class="studio-grid" aria-hidden="true"></div>
     <div class="stage-halo" aria-hidden="true"></div>
   {/if}
-  {#if immersive && !reducedMotion && revealStyle !== 'quiet' && tearFrame && ((phase === 'tearing' && progress > 0.014) || (phase === 'releasing' && releaseElapsed < 0.75))}
-    <TearRibbons
-      width={stageWidth}
-      height={stageHeight}
-      {packWidth}
-      {packHeight}
-      x={opened ? releaseOrigin.x : packView.x}
-      y={opened ? releasePackY : packView.y}
-      rotation={opened ? releaseOrigin.rotation : packView.rz}
-      {direction}
-      {progress}
-      time={clock}
-      flight={opened ? releaseElapsed : 0}
-      {geometry}
+  {#if immersive}
+    <StormSky
+      level={skyLevel}
+      {still}
+      paused={suspended}
+      spread={phase === 'spread'}
+      flare={revealStyle === 'flare'}
+      tension={phase === 'tearing' ? progress : 0}
+      {cue}
     />
-  {/if}
-  {#if burstOrigin && !reducedMotion && revealStyle !== 'quiet'}
-    <FoilBurst origin={burstOrigin} onfinish={() => (burstOrigin = null)} />
-  {/if}
-  {#if stageLight && !reducedMotion}
-    {#key stageLight.id}
-      <div
-        class="table-light"
-        aria-hidden="true"
-        style:--origin-x={stageLight.x + 'px'}
-        style:--origin-y={stageLight.y + 'px'}
-        onanimationend={() => (stageLight = null)}
-      ></div>
-    {/key}
   {/if}
   {#if immersive && opened}
     <div class="table-shadows" aria-hidden="true">
@@ -939,7 +1121,7 @@
         <i style={fanStyles[index]}><span bind:this={castShadows[index]}></span></i>
       {/each}
     </div>
-    {#if !reducedMotion}
+    {#if !still}
       <div class="landing-cues" aria-hidden="true">
         {#each landingCues as index (index)}
           {@const slot = slots[index]}
@@ -963,13 +1145,13 @@
     class="pack-anchor"
     class:departed={opened}
     class:finished={phase === 'spread'}
-    class:afloat={immersive && floating && !reducedMotion}
+    class:afloat={immersive && floating && !still}
     style={`--release:${releaseElapsed};--pack-x:${packView.x}px;--pack-y:${packView.y}px;--pack-rx:${packView.rx}deg;--pack-ry:${packView.ry}deg;--pack-rz:${packView.rz}deg;--squeeze:${packView.squeeze};--glint-x:${clamp(-packView.ry * 0.12, -1.5, 3)};--shine-pos:${clamp(50 + packView.ry * 1.2, 20, 80)}%;`}
   >
     <div
       class="pack"
       class:photographed={hobbyWrapper}
-      class:under-tension={phase === 'tearing' && !reducedMotion}
+      class:under-tension={phase === 'tearing' && !still}
       bind:this={packElement}
       style:--seam-x={(tearFrame?.tipX ?? 0) + '%'}
       style:--seam-y={(tearFrame?.tipY ?? 12) + '%'}
@@ -995,12 +1177,17 @@
         {#if !hobbyWrapper}<span class="crimp crimp-top"></span><span class="crimp crimp-bottom"
           ></span>{/if}
       </div>
-      {#if phase === 'tearing' && tearFrame && !reducedMotion}
-        <i class="seam-glint" aria-hidden="true"></i>
-        {#if immersive && progress > 0.035 && progress < 0.992}
+      {#if tearFrame && !still && (phase === 'tearing' || (phase === 'releasing' && releaseElapsed < 0.064))}
+        {#if phase === 'tearing'}<i class="seam-glint" aria-hidden="true"></i>{/if}
+        {#if immersive && skyLevel > 1 && progress > 0.012 && !suspended}
           <SeamLight
-            direction={-direction}
-            tension={Math.min(1, 0.58 + seamSpeed * 1.02) * Math.min(1, progress * 7)}
+            {direction}
+            {progress}
+            {geometry}
+            {field}
+            release={phase === 'releasing'}
+            speed={seamSpeed}
+            compact={skyLevel === 2}
           />
         {/if}
       {/if}
@@ -1012,7 +1199,7 @@
       {#if immersive && tearFrame}
         <i class="foil-mouth" style:clip-path={tearFrame.mouth} aria-hidden="true"></i>
       {/if}
-      {#if !immersive || !opened}
+      {#if !immersive || !opened || (phase === 'releasing' && releaseElapsed < 0.012)}
         <div
           class="tear-flap"
           style:transform-origin={`${tearFrame?.tipX ?? 0}% ${tearFrame?.tipY ?? 12}%`}
@@ -1046,27 +1233,34 @@
     </div>
   </div>
 
-  {#if immersive && phase === 'releasing' && !reducedMotion && releaseElapsed < 0.8}
+  {#if cue?.kind === 'tear' && !still && !suspended && skyLevel > 1}
+    <div class="ejecta" aria-hidden="true" style:left={cue.x + 'px'} style:top={cue.y + 'px'}>
+      {#each Array(skyLevel > 2 ? 20 : 12) as _, j}
+        {@const n = weather(field, j + 41)}
+        <i
+          style:--origin={(n % 90) - 45 + '%'}
+          style:--flight={(n % 34) + 27 + 'vmax'}
+          style:--slope={(j % 2 ? 180 : 0) + ((n % 74) - 37) + 'deg'}
+          style:--span={5 + (n % 11) + 'vmin'}
+          style:--lag={contactSeconds(0) * 1000 - 28 + (n % 115) + 'ms'}
+        ></i>
+      {/each}
+    </div>
+  {/if}
+  {#if immersive && phase === 'releasing' && !still && releaseElapsed >= 0.012 && releaseElapsed < 0.8}
     <div
       class="pack-anchor flying-strip"
       aria-hidden="true"
       style={`--pack-x:${releaseOrigin.x + direction * packWidth * 3.4 * releaseElapsed}px;--pack-y:${releasePackY + packHeight * (-1.52 * releaseElapsed + 1.85 * releaseElapsed ** 2)}px;--pack-rx:${releaseTilt.rx}deg;--pack-ry:${releaseTilt.ry}deg;--pack-rz:${releaseOrigin.rotation}deg;--squeeze:0;opacity:${clamp((0.8 - releaseElapsed) / 0.18, 0, 1)}`}
     >
+      <!-- The detached strip unrolls to one reflective plane. Do not
+           re-mount every clipped slice and its entire wrapper print. -->
       <div
-        class="pack"
-        class:photographed={hobbyWrapper}
-        style:--wrapper-folds={`url("${wrapperFolds}")`}
-        style:--wrapper-front={hobbyWrapper ? wrapperFront : undefined}
-        style:--wrapper-back={hobbyWrapper ? wrapperBack : undefined}
-      >
-        <div
-          class="tear-flap"
-          style:transform-origin={`${tearFrame?.tipX ?? 0}% ${tearFrame?.tipY ?? 12}%`}
-          style:transform={`rotateZ(${direction * (releaseTilt.flapZ + releaseElapsed * 390)}deg) rotateX(${releaseTilt.flapX - releaseElapsed * 430}deg)`}
-        >
-          {@render foilStrips()}
-        </div>
-      </div>
+        class="detached-foil"
+        style:transform-origin={`${tearFrame?.tipX ?? 0}% ${tearFrame?.tipY ?? 12}%`}
+        style:transform={`rotateZ(${direction * (releaseTilt.flapZ + releaseElapsed * 390)}deg) rotateX(${releaseTilt.flapX - releaseElapsed * 430}deg) rotateY(${direction * Math.max(0, 64 - releaseElapsed * 370)}deg)`}
+        style:clip-path={stripEdge}
+      ></div>
     </div>
   {/if}
 
@@ -1096,29 +1290,39 @@
           }}
           style={fanStyles[index]}
           data-card-index={index}
-          data-tier={card.tier ?? 0}
-          class:waiting={immersive &&
+          data-tier={seenOnTable[index] ? card.tier : undefined}
+          style:--weather-delay={1000 + (weather(field, slotOffset + index) % 4300) + 'ms'}
+          style:--weather-time={4100 + (weather(field + 1, slotOffset + index) % 2700) + 'ms'}
+          style:--shot-time={feature === index ? cue?.duration + 'ms' : undefined}
+          style:--shot-scale={feature === index
+            ? framing(stageWidth, stageHeight, ratios[index] ?? 5 / 7).width / cardWidth
+            : undefined}
+          class:charged={immersive &&
             phase === 'spread' &&
-            facing[index] === 'unseen' &&
-            !!card.tier}
-          class:animate-tier={!reducedMotion && revealStyle !== 'quiet' && quality.level > 1}
-          class:spotlight={!!edgeLight[index] && (card.tier ?? 0) > 1}
+            !still &&
+            !suspended &&
+            !cue &&
+            quality.level > 1}
+          class:waiting={immersive && phase === 'spread' && !seenOnTable[index]}
+          class:feature={feature === index}
+          class:hero={central && feature === index}
+          class:dim={central && feature !== index}
         >
           <HoloCard
-            {card}
-            tableSize
+            card={immersive && !seenOnTable[index] ? anonymous : card}
+            tableSize={!(central && feature === index)}
             foilEnabled={appState.foil}
             concealed={immersive && facing[index] === 'unseen'}
             revealed={facing[index] !== 'unseen'}
             showBack={facing[index] !== 'front'}
             interactive={!immersive || phase === 'spread'}
             stage={immersive && phase === 'releasing'}
-            touchPosition={touchCard?.index === index ? touchCard : undefined}
-            {reducedMotion}
+            touchPosition={!central && touchCard?.index === index ? touchCard : undefined}
+            reducedMotion={still}
             onedge={(front) => revealEdge(index, front)}
             onangle={immersive ? (angle) => projectShadow(index, angle) : undefined}
-            activationLabel={facing[index] === 'unseen'
-              ? `翻开第 ${index + 1} 张卡`
+            activationLabel={facing[index] === 'unseen' || (immersive && !seenOnTable[index])
+              ? `翻开第 ${slotOffset + index + 1} 张卡`
               : immersive
                 ? `${card.name}，${card.number}${seenOnTable[index] && card.instance?.serial ? '，模拟印号 ' + card.instance.serial.label : ''}，${facing[index] === 'front' ? '翻到背面' : '翻回正面'}`
                 : `查看 ${card.name}，${card.number}，${card.subtitle}`}
@@ -1127,6 +1331,13 @@
               else void inspect(index);
             }}
           />
+          {#if immersive && phase === 'spread' && !seenOnTable[index] && !still && !suspended && !cue && quality.level > 1}
+            <svg class="whisper" viewBox="0 0 100 140" aria-hidden="true">
+              <path
+                d="M1 93 4 78 -1 68 2 58 1 54 4 42 0 31 3 22 3 18 1 6 6 1 18 -1 24 1 36 0 M2 60 9 50 8 41 12 38 M0 31 -5 17 -10 12"
+              />
+            </svg>
+          {/if}
           {#if immersive && phase === 'spread' && facing[index] !== 'unseen' && seenOnTable[index]}
             <span class="inspect-affordance">
               <button
@@ -1156,21 +1367,6 @@
             >
               模拟印号 <b>{card.stamp}</b>
             </small>{/if}
-          {#if edgeLight[index] && !reducedMotion}
-            {#key edgeLight[index]}
-              <span
-                class="foil-flecks"
-                class:prism-flecks={card.material === 'prism'}
-                aria-hidden="true"
-                onanimationend={(event) => {
-                  if (event.target === event.currentTarget) delete edgeLight[index];
-                }}
-              >
-                {#each [0, 1, 2, 3, 4, 5] as spark}<i style={`--a:${spark * 60 + 13}deg`}
-                  ></i>{/each}
-              </span>
-            {/key}
-          {/if}
           {#if !immersive}<span class="fan-card-index">
               {String(index + 1).padStart(2, '0')} / {String(cards.length).padStart(2, '0')}
             </span>{/if}
@@ -1179,6 +1375,40 @@
     </div>
   {/if}
 
+  {#if central && cards[feature]}
+    {#if facing.includes('unseen')}<div class="shot-tools" aria-label="特写控制" role="group">
+        {#each cards as _, index}
+          {#if facing[index] === 'unseen'}
+            <button
+              type="button"
+              data-quick-turn={index + slotOffset}
+              {disabled}
+              onclick={() => quickTurn(index)}
+              aria-label={'直接揭晓第 ' + (slotOffset + index + 1) + ' 张'}
+            >
+              <span aria-hidden="true">{String(slotOffset + index + 1).padStart(2, '0')}</span>
+            </button>
+          {/if}
+        {/each}
+        <button
+          type="button"
+          class="end-shot"
+          onclick={() => {
+            endShot(true);
+          }}
+        >
+          收起特写
+        </button>
+      </div>{/if}
+    <div class="shot-credit" aria-hidden="true" style:--shot-time={cue?.duration + 'ms'}>
+      <span>{levels[cue?.tier ?? 0]}</span>{cards[feature].name}
+    </div>
+  {/if}
+  {#if immersive && !opened && !wrapper}
+    <div class="opening-caption" class:pulling={phase === 'tearing'} aria-hidden="true">
+      <i></i><span>轻点卡包或横向撕开</span><i></i>
+    </div>
+  {/if}
   {#if peekVisible && !immersive}<div class="peek-note" role="status">
       <span>摇包提示</span>{summary}
     </div>{/if}
@@ -1255,6 +1485,8 @@
 {#if immersive && inspectIndex !== null && inspectedCard}
   <CardInspector
     card={inspectedCard}
+    {privateReplay}
+    replayQuiet={revealStyle === 'quiet'}
     initialBack={facing[inspectIndex] === 'back'}
     onclose={closeInspection}
   />
@@ -1279,7 +1511,12 @@
     </div>
     {#if inspectedCard}
       <div class="inspection-card">
-        <HoloCard card={inspectedCard} revealed={true} showBack={inspectBack} {reducedMotion} />
+        <HoloCard
+          card={inspectedCard}
+          revealed={true}
+          showBack={inspectBack}
+          reducedMotion={still}
+        />
       </div>
       <div class="inspection-caption">
         <strong>{inspectedCard.name}</strong><span>{inspectedCard.subtitle}</span><small>
@@ -1323,97 +1560,6 @@
     max-width: 90%;
     text-align: center;
   }
-  .fan-card {
-    --aura: #79cafc;
-  }
-  .fan-card[data-tier='2'] {
-    --aura: #b479ef;
-  }
-  .fan-card[data-tier='3'] {
-    --aura: #f79858;
-  }
-  .fan-card[data-tier='4'] {
-    --aura: #ffc53e;
-  }
-  .waiting:before,
-  .spotlight:before {
-    content: '';
-    pointer-events: none;
-    position: absolute;
-    inset: -2px;
-    border: 2px solid var(--aura);
-    border-radius: 3%;
-    box-shadow:
-      0 0 16px var(--aura),
-      0 0 49px color-mix(in srgb, var(--aura) 68%, transparent);
-  }
-  .waiting.animate-tier:before {
-    animation: breathe 1.8s ease-in-out infinite alternate;
-  }
-  .waiting.animate-tier:after {
-    content: '✦';
-    position: absolute;
-    top: -4%;
-    left: 48%;
-    color: white;
-    text-shadow:
-      0 0 5px var(--aura),
-      0 0 12px var(--aura);
-    font-size: 22px;
-    pointer-events: none;
-    animation: drift 3s ease-in-out alternate infinite;
-  }
-  .spotlight:before {
-    animation: halo 0.79s ease-out both;
-  }
-  .spotlight:after {
-    content: '';
-    pointer-events: none;
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        105deg,
-        transparent 30%,
-        #fff9 44%,
-        var(--aura) 48%,
-        transparent 64%
-      )
-      0 0/300% 100%;
-    mix-blend-mode: screen;
-    animation: autograph 0.78s both;
-  }
-  @keyframes breathe {
-    from {
-      opacity: 0.64;
-    }
-    to {
-      opacity: 1;
-      transform: scale(1.016);
-    }
-  }
-  @keyframes drift {
-    from {
-      transform: translateX(-45px) scale(0.6);
-    }
-    to {
-      transform: translateX(45px) scale(1.1);
-    }
-  }
-  @keyframes halo {
-    to {
-      opacity: 0;
-      transform: scale(1.17);
-    }
-  }
-  @keyframes autograph {
-    from {
-      background-position: 100% 0;
-    }
-    to {
-      background-position: 0 0;
-    }
-  }
-
   .experience {
     position: relative;
     min-height: 640px;
@@ -2028,9 +2174,8 @@
     max-height: none;
     border: 0;
     border-radius: 0;
-    background:
-      radial-gradient(ellipse 68% 48% at 48% 39%, #faf8f1c9, #f1eee44f 70%, transparent),
-      radial-gradient(140% 95% at 50% 35%, #eeeae0 10%, #e6e0d5 57%, #cdc6b9);
+    color: #ebf5ff;
+    background: #0a1320;
     perspective-origin: 50% 40%;
     --pack-height: min(420px, 59svh, 110vw);
     --pack-width: calc(var(--pack-height) * 0.6125);
@@ -2067,6 +2212,41 @@
   }
   .immersive .pack-anchor.finished {
     visibility: hidden;
+  }
+  .ejecta {
+    position: absolute;
+    z-index: 7;
+    pointer-events: none;
+    width: var(--pack-width);
+    height: 1px;
+  }
+  .ejecta i {
+    position: absolute;
+    height: 1.5px;
+    left: var(--origin);
+    width: var(--span);
+    transform-origin: 0 50%;
+    background: linear-gradient(90deg, transparent, #aaddff7a 62%, #e5f8ff 98%, transparent);
+    animation: radial-flight 690ms var(--lag) cubic-bezier(0.14, 0.49, 0.31, 1) both;
+  }
+  @keyframes radial-flight {
+    0% {
+      opacity: 0;
+      transform: rotate(var(--slope)) translateX(1vmin) scaleX(0.05);
+    }
+    20% {
+      opacity: 0.9;
+      transform: rotate(var(--slope)) translateX(calc(var(--flight) * 0.33)) scaleX(1.1);
+    }
+    100% {
+      opacity: 0;
+      transform: rotate(var(--slope)) translateX(var(--flight)) scaleX(0.03);
+    }
+  }
+  .detached-foil {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(102deg, #506176, #d0e1f1 21%, #7c8fa3 42%, #edf6ff 75%, #637485);
   }
   .immersive .flying-strip {
     z-index: 6;
@@ -2300,7 +2480,6 @@
     perspective-origin: 50% 40%;
   }
   .table-shadows,
-  .table-light,
   .landing-cues {
     position: absolute;
     inset: 0;
@@ -2318,17 +2497,21 @@
     top: calc(50% + var(--y));
     width: min(41vw, 310px);
     height: min(28vw, 168px);
-    border: 1px solid #fff1c5bb;
+    border: 1px solid #cbe5ff88;
     border-inline-color: #82cbd8b8;
     border-radius: 50%;
-    background: radial-gradient(ellipse, #fff4c476, #c1edf633 48%, transparent 72%);
+    background: radial-gradient(ellipse, #cde5fe61, #c1edf633 48%, transparent 72%);
     box-shadow: 0 0 14px #a7eaff67;
     animation: landing-light 520ms cubic-bezier(0.16, 0.59, 0.36, 1) both;
   }
   @keyframes landing-light {
     0% {
-      opacity: 0.92;
-      transform: translate(-50%, -50%) scale(0.65, 0.45);
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.6, 0.42);
+    }
+    15% {
+      opacity: 0.63;
+      transform: translate(-50%, -50%) scale(0.84, 0.68);
     }
     100% {
       opacity: 0;
@@ -2346,34 +2529,19 @@
     transform: translate(-50%, -50%) translate(var(--fan-x), var(--shadow-y)) rotate(var(--fan-r))
       scale(var(--fan-scale));
   }
+  .releasing .table-shadows i {
+    filter: none;
+  }
+  .releasing .table-shadows i span {
+    background: radial-gradient(ellipse, #02070ed9 25%, transparent 70%);
+  }
   .table-shadows i span {
     display: block;
     width: 100%;
     height: 100%;
     border-radius: 3%;
-    background: #332e24;
+    background: #02070e;
     transform: scaleX(var(--silhouette, 1));
-  }
-  .table-light {
-    z-index: 1;
-    background: radial-gradient(
-      ellipse 48% 48% at var(--origin-x) var(--origin-y),
-      #fff8db 0%,
-      #faf3d68a 38%,
-      transparent 100%
-    );
-    animation: table-light 580ms ease-out both;
-  }
-  @keyframes table-light {
-    0% {
-      opacity: 0;
-    }
-    18% {
-      opacity: 0.82;
-    }
-    100% {
-      opacity: 0;
-    }
   }
   .inspect-affordance {
     position: absolute;
@@ -2390,7 +2558,7 @@
     top: calc(100% + 12px / var(--fan-scale, 1));
     left: calc(2px / var(--fan-scale, 1));
     text-align: left;
-    color: #39372f;
+    color: #e1eafa;
     font:
       550 calc(12px / var(--fan-scale, 1))/1.25 system-ui,
       sans-serif;
@@ -2416,7 +2584,7 @@
     border-radius: 50%;
     border: 0;
     background: transparent;
-    color: #5a564f;
+    color: #d8e5f7;
     cursor: zoom-in;
   }
   .inspect-affordance svg {
@@ -2437,54 +2605,262 @@
       height: calc(44px / var(--fan-scale, 1));
     }
   }
-  .foil-flecks {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    transform: translateZ(5px);
-    animation: foil-burst 480ms ease-out both;
-  }
-  .foil-flecks::before {
-    content: '';
-    position: absolute;
-    inset: -2px;
-    border: 1px solid #fff5dfc7;
-    border-radius: 1.4%;
-    box-shadow: 0 0 12px #ffefad62;
-  }
-  .prism-flecks::before {
-    border-color: #e9fcfc;
-    box-shadow:
-      -1px 0 14px #9fcedb94,
-      2px 0 12px #e9cbaa65;
-  }
-  .foil-flecks i {
+
+  .opening-caption {
     position: absolute;
     left: 50%;
-    top: 50%;
-    height: 2px;
-    width: 6%;
-    background: linear-gradient(90deg, transparent, #fffbde 77%, #fff);
-    box-shadow: 0 0 3px #ffe6a3;
-    transform-origin: 0 50%;
-    animation: foil-streak 460ms cubic-bezier(0.18, 0.65, 0.28, 1) both;
+    top: calc(50% + var(--pack-height) * 0.5 + clamp(28px, 7vh, 84px));
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    pointer-events: none;
+    white-space: nowrap;
+    line-height: 1.6;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    color: #dee8f3;
+    text-shadow: 0 1px 10px #000;
+    transition: opacity 0.18s;
   }
-  @keyframes foil-burst {
+  .opening-caption.pulling {
+    opacity: 0;
+  }
+  .opening-caption i {
+    position: relative;
+    width: clamp(32px, 5vw, 72px);
+    height: 1px;
+    background: linear-gradient(90deg, #bdd5ea44, #d8e7f6);
+  }
+  .opening-caption i:after {
+    content: '';
+    display: block;
+    width: 6px;
+    height: 6px;
+    position: absolute;
+    right: 0;
+    top: -3px;
+    border-top: 1px solid #d8e7f6;
+    border-right: 1px solid #d8e7f6;
+    transform: rotate(45deg);
+  }
+  .opening-caption i:first-child {
+    transform: rotate(180deg);
+  }
+  .immersive .fan-card {
+    transition: opacity 0.2s;
+  }
+  .fan-card.dim {
+    opacity: 0.26;
+  }
+  .immersive .fan-card.feature {
+    z-index: 60 !important;
+    animation: local-reveal var(--shot-time) cubic-bezier(0.18, 0.79, 0.33, 1) both;
+  }
+  .immersive .fan-card.feature.hero {
+    /* Rasterize the print at the close-up resolution. Its siblings retain their slots. */
+    width: calc(var(--card-width) * var(--shot-scale));
+    animation-name: feature-reveal;
+    animation-timing-function: cubic-bezier(0.37, 0.015, 0.24, 1);
+  }
+  .feature::before,
+  .waiting.charged::before {
+    position: absolute;
+    inset: 0;
+    content: '';
+    border-radius: 2%;
+    box-shadow:
+      0 0 26px #bedaff75,
+      0 0 62px #78b5fa91,
+      0 12px 58px #03080dee;
+    pointer-events: none;
+    animation: edge-glow var(--shot-time) ease-out both;
+  }
+  .waiting.charged::before {
+    animation: static-build var(--weather-time) var(--weather-delay) ease-in-out infinite both;
+  }
+  .whisper {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    fill: none;
+    stroke: #e9f7ff;
+    stroke-width: 0.56;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 3px #75b5ff);
+    animation: static-build var(--weather-time) var(--weather-delay) ease-in-out infinite both;
+  }
+  @keyframes static-build {
     0%,
+    24%,
     100% {
       opacity: 0;
     }
-    19%,
-    53% {
-      opacity: 1;
+    6% {
+      opacity: 0.63;
+    }
+    12% {
+      opacity: 0.19;
     }
   }
-  @keyframes foil-streak {
+  @keyframes edge-glow {
     from {
-      transform: rotate(var(--a)) translateX(calc(var(--card-width) * 0.38)) scaleX(0.3);
+      opacity: 0;
+    }
+    13% {
+      opacity: 1;
+    }
+    43% {
+      opacity: 0.48;
+    }
+    80% {
+      opacity: 0.36;
     }
     to {
-      transform: rotate(var(--a)) translateX(calc(var(--card-width) * 0.6)) scaleX(1.1);
+      opacity: 0;
+    }
+  }
+  @keyframes local-reveal {
+    30%,
+    60% {
+      transform: translate(-50%, -50%) translate3d(var(--fan-x), calc(var(--fan-y) - 8px), 0)
+        scale(calc(var(--fan-scale) * 1.09));
+    }
+  }
+  @keyframes feature-reveal {
+    0%,
+    100% {
+      transform: translate(-50%, -50%) translate3d(var(--fan-x), var(--fan-y), var(--fan-z))
+        rotateZ(var(--fan-r)) rotateX(var(--fan-pitch)) rotateY(var(--fan-yaw))
+        scale(calc(var(--fan-scale) / var(--shot-scale)));
+    }
+    30% {
+      transform: translate(-50%, -50%) translate3d(0, -13px, 0) rotateZ(-0.55deg) rotateX(0deg)
+        rotateY(0deg) scale(1.02);
+    }
+    46%,
+    68% {
+      transform: translate(-50%, -50%) translate3d(0, -10px, 0) rotateZ(0deg) rotateX(0deg)
+        rotateY(0deg) scale(1);
+    }
+  }
+  .feature.hero .table-serial {
+    top: calc(100% + 12px);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 5px #000;
+  }
+  .feature.hero .inspect-affordance button {
+    width: 40px;
+    height: 40px;
+  }
+  .feature.hero .inspect-affordance svg {
+    width: 18px;
+    height: 18px;
+  }
+  .shot-tools,
+  .shot-credit {
+    position: absolute;
+    z-index: 9;
+    display: flex;
+    gap: 9px;
+    left: 50%;
+    transform: translateX(-50%);
+    align-items: center;
+    justify-content: center;
+  }
+  @keyframes credit {
+    0%,
+    5%,
+    96%,
+    100% {
+      opacity: 0;
+      translate: 0 5px;
+    }
+    23%,
+    70% {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  .shot-credit {
+    animation: credit var(--shot-time) ease-in-out both;
+    top: max(8%, 66px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 90%;
+    pointer-events: none;
+    font-size: clamp(15px, 2.1vw, 24px);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-shadow: 0 2px 12px #06090c;
+    text-align: center;
+  }
+  .shot-credit span {
+    flex-shrink: 0;
+    letter-spacing: 0.19em;
+    font-size: 11px;
+    color: #d3e9ff;
+    border-inline: 1px solid #c3ddfd7a;
+    padding: 0 12px;
+    margin-right: 6px;
+  }
+  .shot-tools {
+    bottom: max(3.5%, 18px);
+    white-space: nowrap;
+  }
+  .shot-tools button {
+    min-width: 44px;
+    height: 44px;
+    border: 1px solid #a3bdd45e;
+    border-radius: 50%;
+    color: #f0f7ff;
+    background: #0e1a26d9;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .shot-tools .end-shot {
+    padding: 0 16px;
+    font-weight: 500;
+    border-radius: 22px;
+  }
+  .shot-tools button:is(:focus-visible, :hover) {
+    background: #344d65;
+    border-color: #d5edff;
+  }
+  .immersive .fan-card :global(.holo-card:focus-visible) {
+    outline-color: #b9d9f2;
+  }
+  .immersive .fan-card.feature :global(.holo-card:focus-visible) {
+    outline: none;
+  }
+  .immersive .fan-card.feature :global(.holo-card:focus-visible .edge-three) {
+    box-shadow:
+      0 0 0 2px #cce7ffc9,
+      0 0 20px #91c1ff80;
+  }
+  @media (max-width: 640px) {
+    .shot-credit {
+      top: min(102px, 12%);
+    }
+    .shot-tools {
+      bottom: max(5%, env(safe-area-inset-bottom));
+    }
+  }
+  @media (max-height: 520px) {
+    .shot-credit {
+      top: 53px;
+      font-size: 13px;
+    }
+    .opening-caption {
+      top: auto;
+      bottom: 12px;
     }
   }
   .immersive .card-fan.ejecting {
