@@ -28,11 +28,15 @@
 ```powershell
 python -m pipeline private-gallery --input "D:/NBA-scans" --dry-run
 python -m pipeline private-gallery --input "D:/NBA-scans"
-npm run data:thumbnails
 python -m pipeline gallery
+python -m pipeline art-quality
+npm run data:faces
+npm run gallery:pilot
 ```
 
 ## 全库统一出图
+
+全量出图默认只暂存。样卡与共享依赖可通过上述命令启用，正式分批切换见[卡面画质工作流](CARD_ART_QUALITY.md)。
 
 首次运行本地出图前，安装 `requirements-optional.txt` 中的 OpenCV 和 NumPy，以及 `requirements.txt` 中的 Pillow。浏览、开包和普通前端构建都可以离线使用已出图的文件。
 
@@ -47,18 +51,18 @@ npm run data:quality
 
 ## 复核与返工
 
-用浏览器打开本地 `var/qa/press/index.html`。可按卡号、球员、版别、面别或缺陷筛选。点卡片查看源图与印刷预览，点击大图可检查原尺寸细节。抽查四角、脸、球衣、卡名、签字、印号和背面文字。强反光和水印记录不能通过人工按钮放行。自动检测可能把印刷细框看成残边，也可能漏掉环境倒影。
+用浏览器打开本地 `var/cardlab/renders/all/index.html`。可按卡号、球员、版别、面别或缺陷筛选。点卡片查看源图与印刷预览，点击大图可检查原尺寸细节。抽查四角、脸、球衣、卡名、签字、印号和背面文字。强反光和水印记录不能通过人工按钮放行。自动检测可能把印刷细框看成残边，也可能漏掉环境倒影。
 
 - 残边可用「标记四角」，按左上、右上、右下、左下点选原图。每个点距对应角最多为各轴的 6.5%。导入后会按原图哈希记录四角、重出三档并要求复核。更大范围的取景问题应从原始实拍重新校正。
 - 能确认的疑似问题需写明核对结果，再选择「复核通过」或「退回重做」。关闭页面前点「导出复核结果」。导入只接受与当前渲染版本一致的决定。更换照片、四角或渲染流程后，对应决定自动失效。
 - 有支架遮挡、水印覆盖、严重失焦或高光丢失细节时，按上面的导入办法用同版实拍替换，重新检查。对照已核验原图可以修复的区域可走下方局部修复流程。
 
 ```powershell
-npm run data:review -- "$HOME/Downloads/cardlab-review.json"
+npm run data:review -- "$HOME/Downloads/cardlab-review.json" --staged
 npm run data:quality:strict
 ```
 
-导入复核文件会自动重跑质检。逐面记录在 `var/qa/press/report.json`，缺图单列于 `missing`。普通本地预览保留未通过的卡面以便比较。执行 `npm run build:quality` 会在构建前严格检查全部本地在用图以及全部基础卡双面覆盖，仍有待复核、返工或基础卡缺面时停止。公开版继续单独检查逐面授权。
+导入复核文件会自动重跑质检。暂存批次的逐面记录在 `var/cardlab/renders/all/report.json`，缺图单列于 `missing`。普通本地预览保留未通过的卡面以便比较。执行 `npm run build:quality` 会在构建前严格检查全部本地在用图以及全部基础卡双面覆盖，仍有待复核、返工或基础卡缺面时停止。公开版继续单独检查逐面授权。
 
 运行 `npm run data:coverage` 可用相同的 5,000 个种子重新开包，统计匹配所抽版别的正面图张数、四张均有图的包数和最常缺图的版别。资料卡中的基础卡参考缩图单独处理。脚本不会写入玩家的收藏。
 

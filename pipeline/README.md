@@ -1,5 +1,9 @@
 # CardLab offline data pipeline
 
+See the [card artwork guide](../docs/CARD_ART_QUALITY.md) for the local gallery.
+Preview and master commands now stage files only. An explicit pilot or reviewed
+batch switches the active local render index.
+
 The stdlib-first CLI ingests **permitted** CSV/JSON, retains immutable originals,
 quarantines uncertain images, records independent AI review and optional human
 spot-checks, builds versioned datasets and atomically switches a local manifest.
