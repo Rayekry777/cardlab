@@ -17,9 +17,11 @@ jobs:
         with:
           python-version: '3.14'
       - run: npm ci
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements.txt -r requirements-optional.txt
       - run: npm run check
       - run: npm test
+      - run: npm run test:replay
+      - run: node --test tests/quality/batch-gate.test.mjs
       - run: npm run build
       - run: npm run build:functions
       - run: npx playwright install --with-deps chromium
