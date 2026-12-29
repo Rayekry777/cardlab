@@ -2,6 +2,7 @@ import { officialBackup, importArchive, openDatabase } from '../storage';
 import { issue, nextPack, type Batch, type EventRecord, type Draft } from '../issuance/engine';
 import { templates } from '../cards/templates';
 import { loadImage, type Design } from './project';
+import type { Candidate, TaskHeader } from './tasks';
 
 export interface Workspace {
   draft?: Draft;
@@ -55,12 +56,100 @@ function commit(tx: IDBTransaction, state: Snapshot) {
     s.put(state.version + 1, 'revision');
   };
 }
-export async function save(state: Snapshot) {
+type TaskRecord = {
+  sent: TaskHeader;
+  state: 'sent' | 'pending' | 'applied' | 'declined';
+  candidate?: Candidate;
+  sha256?: string;
+};
+const taskKey = (job: string) => 'assist:' + job;
+const lastKey = (project: string) => 'assist-last:' + project;
+const apiKey = (project: string) => 'assist-api:' + project;
+export function readTask(id: string) {
+  return readLocal<TaskRecord>(taskKey(id));
+}
+export function lastJob(project: string) {
+  return readLocal<string>(lastKey(project));
+}
+export function lastApiJob(project: string) {
+  return readLocal<string>(apiKey(project));
+}
+// A job contains neither its prompt nor its source image once it has left the editor.
+// Keep the original reply and its corrected preview until review succeeds.
+export async function stageTask(
+  sent: TaskHeader,
+  candidate?: Candidate,
+  decline = false,
+  confirmedMissing = '',
+) {
+  const db = await openDatabase();
+  return new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('studio', 'readwrite');
+    const s = tx.objectStore('studio');
+    let problem = '';
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? Error(problem || conflict));
+    const key = taskKey(sent.jobId);
+    const req = s.get(key);
+    req.onsuccess = () => {
+      const prior: TaskRecord | undefined = req.result;
+      if (prior?.state === 'applied') problem = '任务已应用';
+      else if (prior && JSON.stringify(prior.sent) !== JSON.stringify(sent))
+        problem = '任务信息不一致，请重新导出';
+      else if (!prior && candidate) problem = '本机无此任务';
+      else if (prior?.state === 'pending' && (!candidate || prior.sha256 !== candidate.sha256))
+        problem = '此任务已有待核对候选，请先处理';
+      else if (
+        !candidate &&
+        prior &&
+        sent.policy.channel === 'api' &&
+        !(prior.state === 'sent' && confirmedMissing === sent.jobId)
+      )
+        problem = '任务已提交，请查询已有结果，避免重复扣费';
+      if (problem) return tx.abort();
+      const next: TaskRecord = {
+        sent,
+        state: decline ? 'declined' : candidate ? 'pending' : 'sent',
+        candidate: decline ? undefined : candidate,
+        sha256: candidate?.sha256,
+      };
+      s.put(next, key);
+      s.put(sent.jobId, lastKey(sent.project));
+      if (sent.policy.channel === 'api') s.put(sent.jobId, apiKey(sent.project));
+    };
+  });
+}
+export async function save(state: Snapshot, accepted?: Candidate) {
   const db = await openDatabase();
   return new Promise<void>((resolve, reject) => {
     const tx = db.transaction('studio', 'readwrite');
     tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error ?? Error(conflict));
+    if (accepted) {
+      const { sent } = accepted;
+      const s = tx.objectStore('studio');
+      const job = s.get(taskKey(sent.jobId));
+      const workspace = s.get('workspace');
+      workspace.onsuccess = () => {
+        const prior: TaskRecord | undefined = job.result;
+        const before = (workspace.result as Snapshot | undefined)?.data.projects.find(
+          (p) => p.id === sent.project,
+        );
+        const after = state.data.projects.find((p) => p.id === sent.project);
+        if (
+          prior?.state !== 'pending' ||
+          prior.sha256 !== accepted.sha256 ||
+          JSON.stringify(prior.sent) !== JSON.stringify(sent) ||
+          before?.version !== sent.revision ||
+          (before.edition ?? '') !== sent.policy.edition ||
+          after?.version !== sent.revision + 1 ||
+          after.aiLayers?.[sent.layer] !== sent.jobId ||
+          after[sent.layer] !== prior.candidate?.image
+        )
+          return tx.abort();
+        s.put({ sent, state: 'applied', sha256: accepted.sha256 }, taskKey(sent.jobId));
+      };
+    }
     commit(tx, state);
   });
 }

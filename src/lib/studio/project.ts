@@ -111,7 +111,7 @@ export function originalData(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
-export async function preparePhoto(source: File | string, fit = true) {
+export async function preparePhoto(source: File | string, fit = true, lossless = false) {
   if (
     typeof source !== 'string' &&
     (!/^image\/(jpeg|png|webp)$/.test(source.type) || source.size > 24 * 1024 * 1024)
@@ -138,10 +138,131 @@ export async function preparePhoto(source: File | string, fit = true) {
       img.width * cover,
       img.height * cover,
     );
+    if (lossless) {
+      const png = canvas.toDataURL('image/png');
+      if (png.length >= 34_000_000 || png === 'data:,')
+        throw Error('无损图层过大，请先在本机缩小尺寸');
+      return png;
+    }
     return canvas.toDataURL('image/webp', 0.94);
   } finally {
     if (typeof source !== 'string') URL.revokeObjectURL(url);
   }
+}
+
+export type EditRegion = [number, number, number, number];
+export function repairBounds(region: EditRegion, width: number, height: number) {
+  const [left, top, right, bottom] = region;
+  if (
+    !region.every((n) => Number.isInteger(n) && n >= 0 && n <= 100) ||
+    (left === 0 && top === 0 && right === 100 && bottom === 100)
+  )
+    throw Error('请划定局部修复范围，不能开放整张卡');
+  const x = Math.floor((width * left) / 100),
+    y = Math.floor((height * top) / 100);
+  const w = Math.floor((width * right) / 100) - x,
+    h = Math.floor((height * bottom) / 100) - y;
+  if (w <= 0 || h <= 0) throw Error('可编辑范围为空，请检查边界');
+  return { x, y, w, h };
+}
+export function candidateFrame(
+  width: number,
+  height: number,
+  targetWidth: number,
+  targetHeight: number,
+  repair: boolean,
+) {
+  if (
+    ![width, height, targetWidth, targetHeight].every(
+      (n) => Number.isSafeInteger(n) && n > 0 && n <= 20_000,
+    ) ||
+    width * height > 52_000_000 ||
+    Math.abs(width / height / (targetWidth / targetHeight) - 1) > (repair ? 0.02 : 0.09)
+  )
+    throw Error('结果尺寸或比例不匹配，请核对横竖版');
+  if (repair) {
+    if (width < targetWidth || height < targetHeight) throw Error('精修图的分辨率不能低于原稿');
+    return {
+      width: targetWidth,
+      height: targetHeight,
+      x: 0,
+      y: 0,
+      w: targetWidth,
+      h: targetHeight,
+    };
+  }
+  // Fit the complete raster inside the target aspect. Never crop or upscale a reply.
+  const frameWidth = Math.max(width, Math.round((height * targetWidth) / targetHeight));
+  const frameHeight = Math.max(height, Math.round((width * targetHeight) / targetWidth));
+  if (frameWidth * frameHeight > 52_000_000) throw Error('校正后的图层过大');
+  return {
+    width: frameWidth,
+    height: frameHeight,
+    x: Math.floor((frameWidth - width) / 2),
+    y: Math.floor((frameHeight - height) / 2),
+    w: width,
+    h: height,
+  };
+}
+function surface(width: number, height: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw Error('浏览器无法校正此图，请保留原稿');
+  return ctx;
+}
+export async function registerCandidate(
+  image: string,
+  bitmap: HTMLImageElement,
+  input: string,
+  width: number,
+  height: number,
+  region: EditRegion | null,
+) {
+  const frame = candidateFrame(bitmap.width, bitmap.height, width, height, !!region);
+  const original = input ? await loadImage(input) : undefined;
+  const bounds = region ? repairBounds(region, width, height) : undefined;
+  let corrected = image;
+  let result = bitmap;
+  if (bounds || frame.width !== bitmap.width || frame.height !== bitmap.height) {
+    const ctx = surface(frame.width, frame.height);
+    if (bounds) {
+      if (!original || original.width !== width || original.height !== height)
+        throw Error('精修参考图已变更');
+      ctx.drawImage(original, 0, 0);
+      ctx.beginPath();
+      ctx.rect(bounds.x, bounds.y, bounds.w, bounds.h);
+      ctx.clip();
+      ctx.clearRect(bounds.x, bounds.y, bounds.w, bounds.h);
+    }
+    ctx.drawImage(bitmap, frame.x, frame.y, frame.w, frame.h);
+    corrected = ctx.canvas.toDataURL('image/png');
+    if (corrected === 'data:,' || corrected.length >= 34_000_000)
+      throw Error('校正图过大，请缩小候选后重试');
+    result = await loadImage(corrected);
+  }
+  let difference: string | undefined;
+  if (original) {
+    const scale = Math.min(1, 640 / Math.max(frame.width, frame.height));
+    const w = Math.max(1, Math.round(frame.width * scale)),
+      h = Math.max(1, Math.round(frame.height * scale));
+    const ctx = surface(w, h);
+    ctx.drawImage(original, 0, 0, w, h);
+    const a = ctx.getImageData(0, 0, w, h);
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(result, 0, 0, w, h);
+    const b = ctx.getImageData(0, 0, w, h);
+    for (let i = 0; i < a.data.length; i += 4) {
+      const alpha = Math.abs(a.data[i + 3] - b.data[i + 3]);
+      for (let j = i; j < i + 3; j++)
+        a.data[j] = Math.max(alpha, Math.abs(a.data[j] - b.data[j])) * 3;
+      a.data[i + 3] = 255;
+    }
+    ctx.putImageData(a, 0, 0);
+    difference = ctx.canvas.toDataURL();
+  }
+  return { image: corrected, frame, difference, bounds };
 }
 export async function detect(src: string) {
   const { segment } = await import('./segment');

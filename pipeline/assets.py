@@ -20,6 +20,8 @@ def prepare_record(store, row, registry, use_opencv=False, require_ocr=False, us
         raise PipelineError("No image original is attached")
     data = store.original(row["original_sha256"])
     info = image_info(data)
+    if generate_kind and generate_kind not in ("texture", "mask", "derivedVisual", "restoration"):
+        raise PipelineError("Unsupported generation operation; no reference sent")
     edit_mask = store.original(payload["_importedEditableMaskSha256"]) if payload.get("_importedEditableMaskSha256") else None
     if generate_kind == "restoration" and source.get("purpose") != "real":
         raise PipelineError("Restoring a physical card requires a reviewed real-card source")
@@ -94,8 +96,11 @@ def prepare(store, registry, limit=100, **options):
     for row in pending:
         try:
             prepared = prepare_record(store, row, registry, **options)
-            status = "approved" if prepared.get("aiReviewed") is True else "prepared"
-            detail = "Independent vision identity review approved against permitted immutable source; human spot-check optional" if status == "approved" else "Awaiting independent vision review or optional human source identity review"
+            repair = prepared.get("derived", {}).get("layer") == "derivedVisual"
+            status = "approved" if prepared.get("aiReviewed") is True and not repair else "prepared"
+            detail = ("Human review required for repaired candidate, edition, mask and protected details"
+                      if repair else "Independent vision identity review approved against permitted immutable source"
+                      if status == "approved" else "Awaiting independent vision review or optional human source identity review")
             store.review(row["id"], status, detail, prepared)
         except PipelineError as exc:
             store.review(row["id"], "quarantine", str(exc))

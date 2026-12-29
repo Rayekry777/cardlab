@@ -7,11 +7,12 @@ import json
 import os
 import socket
 import ssl
+import sqlite3
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from .security import PipelineError, canonical, checked_url, digest
-from .storage import now
+from .storage import now, atomic_write
 from .media import editable_mask, image_info, independent_mask, protected_composite, rgba
 
 
@@ -91,7 +92,17 @@ def cached_request(store, adapter, payload):
     row = store.db.execute("SELECT result_json FROM ai_cache WHERE cache_key=?", (key,)).fetchone()
     if row:
         return json.loads(row["result_json"])
-    result = adapter.request(payload)
+    if isinstance(adapter, Adapter):
+        # Charge each distinct call, including every independent verifier and retry.
+        # Keep pipeline replies outside the namespace readable by the paired studio.
+        from .jobs import prepaid_queue
+        try:
+            result = prepaid_queue(os.environ, "AI").request("pipeline/" + key, lambda: adapter.request(payload))
+        except (PermissionError, sqlite3.Error, OSError) as exc:
+            raise PipelineError("AI disabled: verify the prepaid hard cap, available requests and pending charges") from exc
+    else:
+        # Explicitly injected in-process adapters, e.g. the offline review fixture.
+        result = adapter.request(payload)
     store.db.execute("INSERT OR IGNORE INTO ai_cache(cache_key,result_json,created_at) VALUES (?,?,?)", (key, canonical(result).decode(), now()))
     store.db.commit()
     return result
@@ -165,10 +176,22 @@ def generate(store, image_bytes, expected, kind, generator=None, verifier=None, 
             raise PipelineError("Generation returned invalid image bytes") from exc
         if not generated or len(generated) > 20_000_000:
             raise PipelineError("Generation returned empty or oversized image")
-        image_info(generated)
+        candidate_info = image_info(generated)
         protection = {}
         if kind == "derivedVisual":
+            # Preserve the unmodified provider result for local review only. A verifier
+            # must never be asked to accept a stretched or silently cropped scan.
+            raw_hash = digest(generated)
+            raw_file = f"{raw_hash}.{candidate_info['format']}"
+            atomic_write(store.root / "candidates" / raw_file, generated)
+            w, h = rgba(image_bytes).size
+            cw, ch = candidate_info["width"], candidate_info["height"]
+            if cw < w or ch < h or abs(cw * h / (ch * w) - 1) > .02:
+                raise PipelineError(f"Repair resolution or registration mismatch; local candidate {raw_file}")
             generated, protection = protected_composite(image_bytes, generated, edit_mask)
+            protection.update(candidateSha256=raw_hash, candidateFile=raw_file,
+                              candidateSize=[cw,ch], referenceSize=[w,h], crop=[0,0,cw,ch],
+                              requiresHumanReview=True)
         elif kind == "mask":
             generated = independent_mask(generated, rgba(image_bytes).size)
         verdict = cached_request(store, verifier, {

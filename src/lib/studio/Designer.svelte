@@ -5,11 +5,14 @@
   import { finishes } from '../render/material';
   import { renderDesign, preparePhoto, detect, newDesign, type Design } from './project';
   import Assist from './Assist.svelte';
+  import type { Candidate } from './tasks';
   import { originalData } from './project';
   import MaskEditor from './MaskEditor.svelte';
   let {
     projects,
     refreshEdition,
+    prepareTask,
+    adopt,
     published,
     selected = $bindable(),
     update,
@@ -21,6 +24,8 @@
     projects: Design[];
     published: Design[];
     refreshEdition: (p: Design) => void;
+    prepareTask: (p: Design) => Promise<void>;
+    adopt: (p: Design, next: Design, candidate: Candidate) => Promise<void>;
     selected: string;
     update: (p: Design) => void;
     add: (p: Design[]) => void;
@@ -47,6 +52,17 @@
       future = [];
     }
     update({ ...p, ...data, version: p.version + 1, updated: Date.now() });
+  }
+  async function applyCandidate(change: Partial<Design>, candidate: Candidate) {
+    if (processing || busy) throw Error('请等当前图层处理完成后再应用');
+    const before = p;
+    await adopt(
+      before,
+      { ...before, ...change, version: before.version + 1, updated: Date.now() },
+      candidate,
+    );
+    history = [...history.slice(-29), before];
+    future = [];
   }
   function choose(id: string) {
     history = [];
@@ -283,7 +299,7 @@
       >
         恢复系列卡背
       </button>{/if}
-    {#key p.id}<Assist {p} {patch} {notice} />{/key}
+    {#key p.id}<Assist {p} {applyCandidate} {prepareTask} {notice} />{/key}
     {#if !advanced}<p>
         上传图片后在本机自动提取人物。选择系列和工艺即可制卡，切换专业精修可调整人物边缘、文字与反光分区。
       </p>{/if}

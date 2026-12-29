@@ -75,11 +75,12 @@
       if (
         !remove &&
         (!chosen.source ||
+          (chosen.aiLayers && Object.keys(chosen.aiLayers).length > 0 && chosen.edition !== id) ||
           (chosen.edition && chosen.edition !== id) ||
           chosen.name !== athlete[0] ||
           chosen.number !== num)
       )
-        throw Error('人物、卡号必须匹配，并需要有图的工程');
+        throw Error('人物、卡号必须匹配，AI 工程还须绑定当前正式版别');
       const next = list.filter((item) => item.id !== id);
       if (!remove) next.push({ ...chosen, id, updated: Date.now() });
       await writeAdmin(next, list);
@@ -100,7 +101,7 @@
     if (!source) throw Error('此版别无图，请先在制卡页导入');
     const p = newDesign();
     const mask = card.layerMask ?? card.inkMaskUrl;
-    const local = mask ? await preparePhoto(mask) : undefined;
+    const local = mask ? await preparePhoto(mask, false, true) : undefined;
     return {
       ...p,
       edition: card.id,
@@ -111,12 +112,13 @@
       series: index,
       layered: !!card.layerUrl,
       label: !!card.layerUrl,
-      source: await preparePhoto(source, !!card.layerUrl),
+      source: await preparePhoto(source, false, true),
       ...(card.backUrl && !card.backSimulated
         ? {
             referenceBack: await preparePhoto(
               card.backMasterUrl ?? card.backPrintUrl ?? card.backUrl,
               false,
+              true,
             ),
           }
         : {}),

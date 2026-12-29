@@ -3,11 +3,22 @@ import json
 import os
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
+import re
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
-from .jobs import Queue,generate,strict_json
+from .jobs import RegistrationError,configured_size,generate,prepaid_queue,strict_json
+
+
+def handle(queue, adapter, path, task):
+    if path == '/status':
+        key = task.get('jobId') or ''
+        if not re.fullmatch('[a-f0-9]{64}|', key):
+            raise ValueError('invalid task identifier')
+        return queue.status(key) if queue else dict(state='disabled', remaining=0, paused=False, result=None)
+    if not queue or task.get('policy', {}).get('channel') != 'api':
+        raise PermissionError('unpaired or legacy task')
+    return queue.run(task, lambda job,raw: generate(adapter,job,raw), lambda job: configured_size(adapter,job))
 
 
 def main():
@@ -18,11 +29,12 @@ def main():
     adapter=SimpleNamespace(endpoint=url,key=env.get('CARDLAB_STUDIO_KEY',''),
         allowed_hosts=[urlsplit(url).hostname],model=env.get('CARDLAB_STUDIO_MODEL',''),
         size=env.get('CARDLAB_STUDIO_SIZE','1024x1536'),role='Studio')
-    ready=bool(adapter.key and adapter.model and url.startswith('https://') and
-               env.get('CARDLAB_STUDIO_PREPAID_ONLY')=='confirmed-no-overage' and env.get('CARDLAB_STUDIO_ALLOWANCE'))
-    path=Path('var/cardlab/studio-jobs.sqlite3')
-    path.parent.mkdir(exist_ok=True,parents=True)
-    queue=Queue(path,env.get('CARDLAB_STUDIO_ALLOWANCE',''),int(env.get('CARDLAB_STUDIO_MAX_REQUESTS','0')) if ready else 0)
+    queue = None
+    if adapter.key and adapter.model and url.startswith('https://'):
+        try:
+            queue=prepaid_queue(env,'STUDIO')
+        except PermissionError:
+            pass
 
     class Handler(BaseHTTPRequestHandler):
         def accepted(self):
@@ -53,20 +65,17 @@ def main():
                 if not 0<n<35000000:
                     raise ValueError()
                 task=strict_json(self.rfile.read(n))
-                if self.path=='/status':
-                    result=queue.status(task.get('jobId',''))
-                elif ready:
-                    result=queue.run(task,lambda job,raw: generate(adapter,job,raw))
-                else:
-                    raise PermissionError()
+                result=handle(queue,adapter,self.path,task)
             except PermissionError:
                 return self.reply(403,dict(error='未确认服务额度、无外发许可或有待核账请求'))
+            except RegistrationError:
+                return self.reply(422,dict(error='尺寸与原稿不匹配，请查询任务状态并核对服务尺寸。精修需满足原稿分辨率与比例。'))
             except Exception:
                 return self.reply(400,dict(error='请检查任务和服务。已预留的请求需核账，请勿重复提交。'))
             self.reply(200,result)
 
     with ThreadingHTTPServer(('127.0.0.1',5282),Handler) as server:
-        print('CardLab ·',origin,'· 配对码',token,'·', '已配置' if ready else '未启用云端',flush=True)
+        print('CardLab ·',origin,'· 配对码',token,'·', '已配置' if queue else '未启用云端',flush=True)
         server.serve_forever()
 
 

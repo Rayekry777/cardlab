@@ -4,6 +4,7 @@
   import RuleEditor from '../../lib/studio/RuleEditor.svelte';
   import PrivateTable from '../../lib/studio/PrivateTable.svelte';
   import { newDesign, renderDesign, type Design } from '../../lib/studio/project';
+  import { requireCurrent, type Candidate } from '../../lib/studio/tasks';
   import {
     empty,
     readLocal,
@@ -39,6 +40,7 @@
     queue = Promise.resolve();
   let upload = $state.raw<Awaited<ReturnType<typeof previewImport>>>();
   let page = $state(1);
+  let adopting = $state(false);
   const owned = $derived(
     data.events.flatMap((e) =>
       e.pulls.flatMap((p, i) => (e.faces[i] === 'unseen' ? [] : [{ ...p, batch: e.batch }])),
@@ -55,11 +57,11 @@
   function warn(e: unknown) {
     notice(e instanceof Error ? e.message : '操作未完成，请重试');
   }
-  function commit(next: Workspace) {
+  function commit(next: Workspace, accepted?: Candidate) {
     const promise = queue.then(async () => {
       writing = crypto.randomUUID();
       try {
-        await save({ version, data: next, writeId: writing });
+        await save({ version, data: next, writeId: writing }, accepted);
       } finally {
         writing = undefined;
       }
@@ -70,6 +72,8 @@
       error = '';
     });
     queue = promise.catch((e) => {
+      // An unsuccessful adoption never changes the current draft or the pending reply.
+      if (accepted) return;
       error = (e as Error).message;
       dirty = true;
     });
@@ -79,6 +83,30 @@
     clearTimeout(timer);
     await queue;
     while (dirty) await commit(data);
+  }
+  async function prepareTask(project: Design) {
+    await flush();
+    if (current !== project || tab !== 0) throw Error('工程已变化，请重新核对');
+    // The starter design initially exists only in memory. Bind its identity on disk
+    // before a task can outlive the current browser tab.
+    if (!version) await commit(data);
+    if (current !== project || tab !== 0) throw Error('工程已变化，请重新核对');
+  }
+  async function adopt(project: Design, next: Design, candidate: Candidate) {
+    if (adopting) throw Error('正在采纳候选');
+    adopting = true;
+    try {
+      await requireCurrent(project, candidate.sent);
+      await prepareTask(project);
+      const updated = {
+        ...data,
+        projects: data.projects.map((p) => (p.id === project.id ? next : p)),
+      };
+      await commit(updated, candidate);
+      data = updated;
+    } finally {
+      adopting = false;
+    }
   }
   function edit(next: Workspace) {
     if (next.draft !== data.draft) {
@@ -156,7 +184,7 @@
     tab = mode === 'files' ? 3 : mode === 'collection' ? 2 : mode === 'admin' && admin ? 4 : 0;
     void init();
     const protect = (e: BeforeUnloadEvent) => {
-      if (dirty) {
+      if (dirty || adopting) {
         e.preventDefault();
         e.returnValue = true;
       }
@@ -263,7 +291,7 @@
 {#if game}
   <PrivateTable {...game} commit={commitPack} {notice} close={() => (game = undefined)} />
 {:else}
-  <div class="studio">
+  <div class="studio" inert={adopting}>
     <header>
       <button class="exit" onclick={leave}>← 开包台</button><strong>CardLab <em>STUDIO</em></strong>
       <nav>
@@ -281,6 +309,8 @@
           projects={data.projects}
           published={data.published}
           {refreshEdition}
+          {prepareTask}
+          {adopt}
           bind:selected
           {update}
           {add}
