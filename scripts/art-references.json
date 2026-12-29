@@ -1,0 +1,31 @@
+{
+  "base-refractor-prism:251": [
+    { "label": "PSA 150141393 · 棱镜版", "url": "https://www.psacard.com/cert/150141393/psa" },
+    { "label": "PSA 148692927 · 棱镜版", "url": "https://www.psacard.com/cert/148692927/psa" }
+  ],
+  "base-refractor:251": [
+    { "label": "PSA 161232700 · 银折", "url": "https://www.psacard.com/cert/161232700/psa" }
+  ],
+  "base-refractor-prism:127": [
+    { "label": "PSA 153125106 · 棱镜版", "url": "https://www.psacard.com/cert/153125106/psa" },
+    { "label": "PSA 163904217 · 棱镜版", "url": "https://www.psacard.com/cert/163904217/psa" }
+  ],
+  "base:228": [
+    {
+      "label": "SportsCardsPro · 普通版资料",
+      "url": "https://www.sportscardspro.com/game/basketball-cards-2025-topps-chrome/stephon-castle-228"
+    }
+  ],
+  "base-card-image-variation:127": [
+    {
+      "label": "TCDB · 同号异图目录",
+      "url": "https://www.tcdb.com/Person.cfm/pid/7309/col/1/yea/2025-26/LeBron-James?PageIndex=14&sBrand=&sCardNum=&sNote=&sSetName=&sTeam="
+    }
+  ],
+  "tall-tales-superfractor:TT-16": [
+    {
+      "label": "Tall Tales · 版别目录",
+      "url": "https://www.sportscardspro.com/console/basketball-cards-2025-topps-chrome-tall-tales?sort=model-number"
+    }
+  ]
+}

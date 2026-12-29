@@ -1,0 +1,176 @@
+<section class="study" aria-labelledby="study-title">
+  <div>
+    <h2 id="study-title">四组工艺盲测</h2>
+    <p>先看图，再选出指定版别。两张样卡来自同一底图。每次打开会随机交换位置。</p>
+    <div class="bar" role="group" aria-label="对照角度">
+      <button data-light="unlit" aria-pressed="true">关光</button>
+      <button data-light="left">左倾 15°</button>
+      <button data-light="front">正视</button>
+      <button data-light="right">右倾 15°</button>
+      <button data-light="return">回正</button>
+    </div>
+    <h3 id="quiz-target"></h3>
+    <p id="quiz-result" aria-live="polite">点左图或右图作答。</p>
+    <button id="quiz-next" disabled>下一组</button>
+    <p><small>仅供辨识训练。测试结果不会写入人工签核。</small></p>
+  </div>
+  <div id="choices">
+    <button aria-label="选左图"><span></span></button>
+    <button aria-label="选右图"><span></span></button>
+  </div>
+</section>
+<style>
+  .study {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    background: #19232b;
+    padding: 24px;
+    gap: 20px;
+    border-radius: 14px;
+    margin: 24px 0 32px;
+    align-items: center;
+  }
+  .study h2 {
+    margin: 0;
+  }
+  .study h3 {
+    margin: 1.4em 0 0.4em;
+  }
+  .study button:disabled {
+    opacity: 0.48;
+    cursor: default;
+  }
+  .bar,
+  #choices {
+    display: flex;
+    gap: 7px;
+  }
+  .bar {
+    flex-wrap: wrap;
+  }
+  .bar button {
+    padding: 9px 11px;
+  }
+  #choices button {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 2px solid transparent;
+    overflow: hidden;
+    position: relative;
+  }
+  #choices span {
+    display: block;
+    width: 100%;
+    aspect-ratio: 300/410;
+    background-size: 414.666667% 206.829268%;
+    background-repeat: no-repeat;
+  }
+  #choices button:hover,
+  #choices button:focus-visible {
+    border-color: #eaf0ed;
+  }
+  #choices .correct {
+    border-color: #98edbd;
+  }
+  #choices .incorrect {
+    border-color: #f29074;
+  }
+  #choices button[data-caption]::after {
+    content: attr(data-caption);
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #10191ff5;
+    color: #fff;
+    padding: 4px 12px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+  @media (max-width: 820px) {
+    .study {
+      grid-template-columns: 1fr;
+      padding: 16px;
+      gap: 12px;
+    }
+  }
+</style>
+<script>
+  (() => {
+    // Each optical proof has four 300 × 410 cells per row, 8 px gaps and 10 px margins.
+    const pairs = [
+      ['#16', '银折', '负片'],
+      ['#16', '金折', '金波浪折'],
+      ['#7', '银折', '负片'],
+      ['#251', '金折', '金波浪折'],
+    ];
+    const lights = document.querySelectorAll('[data-light]');
+    const choices = document.querySelectorAll('#choices button');
+    const target = document.querySelector('#quiz-target');
+    const result = document.querySelector('#quiz-result');
+    const next = document.querySelector('#quiz-next');
+    let round = 0,
+      score = 0,
+      order,
+      light = 'unlit',
+      locked;
+    function paint() {
+      for (const b of lights) b.setAttribute('aria-pressed', String(b.dataset.light === light));
+      choices.forEach((button, side) => {
+        const cell = 2 * round + order[side];
+        const fill = button.firstElementChild.style;
+        fill.backgroundImage = 'url(../optical-regression/' + light + '.png)';
+        fill.backgroundPosition =
+          ((10 + 308 * (cell % 4)) * 100) / 944 +
+          '% ' +
+          ((10 + 418 * Math.floor(cell / 4)) * 100) / 438 +
+          '%';
+      });
+    }
+    function start() {
+      locked = false;
+      order = Math.random() < 0.5 ? [1, 0] : [0, 1];
+      target.textContent = round + 1 + ' / 4　' + pairs[round][0] + '　选出' + pairs[round][2];
+      result.textContent = '点左图或右图作答。';
+      next.disabled = true;
+      next.textContent = round === 3 ? '重新开始' : '下一组';
+      choices.forEach((b) => {
+        b.removeAttribute('data-caption');
+        b.className = '';
+      });
+      paint();
+    }
+    for (const b of lights)
+      b.onclick = () => {
+        light = b.dataset.light;
+        paint();
+      };
+    choices.forEach(
+      (button, side) =>
+        (button.onclick = () => {
+          if (locked) return;
+          locked = true;
+          score += order[side];
+          choices.forEach((b, i) => {
+            b.dataset.caption = pairs[round][1 + order[i]];
+            b.className = order[i] ? 'correct' : 'incorrect';
+          });
+          result.textContent =
+            (order[side] ? '正确。' : '请比较两张的图纹与底色。') +
+            ' 已答对 ' +
+            score +
+            ' / ' +
+            (round + 1) +
+            ' 组。';
+          next.disabled = false;
+        }),
+    );
+    next.onclick = () => {
+      round = (round + 1) % 4;
+      if (!round) score = 0;
+      start();
+    };
+    start();
+  })();
+</script>

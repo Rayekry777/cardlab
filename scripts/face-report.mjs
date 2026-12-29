@@ -1,8 +1,12 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { examine, pilotKeys } from './art-batches.mjs';
+import leads from './art-references.json' with { type: 'json' };
 const root = 'var/cardlab/audit/';
 const load = (p, def) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : def);
 const { summary: s, rows, supplements, groups, renderer } = load(root + 'current.json');
 const decoded = load(root + 'decoded.json');
+const verification = examine(rows);
+writeFileSync(root + 'batches.json', JSON.stringify(verification, null, 2));
 if (decoded.summary.renderer !== renderer) throw Error('Rerun npm run qa:decode');
 const sources = Object.values(load('static/previews/nba-local/masters/index.json', {}));
 const masters = new Map(sources.map((x) => [x.face, x]));
@@ -58,6 +62,8 @@ csv(
     '机器风险',
     '处理建议',
     '复核',
+    '复核人',
+    '复核时间',
     '意见',
     '指纹',
   ],
@@ -73,13 +79,24 @@ csv(
     r.issues.join(' / '),
     reason(r),
     r.decision?.state ?? '待复核',
+    r.decision?.reviewer,
+    r.decision?.at,
     r.decision?.note,
     r.hash,
   ]),
 );
 csv(
   'references.csv',
-  ['需补版别与面', '球员', '系列', '优先原因', '参考版本', '检索词'],
+  [
+    '需补版别与面',
+    '球员',
+    '系列',
+    '优先原因',
+    '参考版本',
+    '检索词',
+    '批次',
+    '版别核对线索（待核实，未授权）',
+  ],
   sorted
     .filter(
       (r) => r.type !== 'physical-card' || r.press === 'replace' || r.quality === 'upgrade-needed',
@@ -91,6 +108,8 @@ csv(
       reason(r),
       r.origin,
       ['2025-26 Topps Chrome Basketball', r.name, r.key.replace(/[-:/]/g, ' ')].join(' '),
+      r.batch,
+      leads[r.key.split('/')[0]]?.map((item) => item.url).join(' '),
     ]),
 );
 const lines = [
@@ -114,7 +133,7 @@ const lines = [
     decoded.summary.invalid +
     ' 份。临时模拟 ' +
     s.decisions.simulated +
-    ' 面。清单内待人工检查 ' +
+    ' 面。清单内待逐面复核 ' +
     s.decisions.pending +
     ' 面，已通过 ' +
     s.decisions.accepted +
@@ -142,7 +161,7 @@ const lines = [
     count(real, (r) => r.quality === 'screened-detail-pending') +
     ' 面需看细节、' +
     count(real, (r) => r.quality === 'inspect-ready') +
-    ' 面可供检视。来源状态与本轮人工结论分别统计。',
+    ' 面可供检视。来源状态与本轮展示复核分别统计，复核人见单面记录。',
   '',
   '裁切后短边小于 750 像素的母版有 ' +
     count(sources, (r) => r.sourcePixels < 750) +
@@ -156,7 +175,26 @@ const lines = [
     count(rows, (r) => r.quality === 'upgrade-needed') +
     ' 个清单面直接或间接受到需升级素材影响。每个版本仍需独立核实边框、签字、号码与印刷效果。',
   '',
-  '## 五张样卡',
+  '## 五批复核与工艺检查',
+  '',
+  '|批次|版别|总面数|临时模拟|需换源影响|已验收|待复核|返工|',
+  '|---|---:|---:|---:|---:|---:|---:|---:|',
+  ...verification.waves.map(
+    (w) =>
+      '|' +
+      [w.batch, w.editions, w.faces, w.simulated, w.replace, w.accepted, w.pending, w.flagged].join(
+        '|',
+      ) +
+      '|',
+  ),
+  '',
+  '工艺配置对照 ' +
+    verification.pairs.length +
+    ' 对，重复 ' +
+    verification.pairs.filter((p) => !p.distinct).length +
+    ' 对。此项不替代视觉检查。',
+  '',
+  '## 样卡 · ' + pilotKeys.length + ' 面，未签核 ' + verification.pilot.outstanding.length + ' 面',
   '',
   '|版别与面|类型|源图短边|检查项|',
   '|---|---|---:|---|',
@@ -218,3 +256,7 @@ lines.push(
 );
 writeFileSync(root + 'report.md', lines.join('\n'));
 console.log(root + 'report.md', all.length, 'sides');
+if (verification.errors.length) {
+  console.error('Gallery integrity issues', verification.errors.slice(0, 10));
+  process.exitCode = 1;
+}

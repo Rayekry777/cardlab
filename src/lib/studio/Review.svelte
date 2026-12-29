@@ -4,6 +4,12 @@
   import { catalogProof, roomEntries } from '../nba-catalog';
   import CardInspector from '../ui/CardInspector.svelte';
   import HoloCard from '../experience/HoloCard.svelte';
+  import pilot from '../../../scripts/art-pilot.json';
+  import evidence from '../../../scripts/art-references.json';
+  const referenceLinks = new Map(Object.entries(evidence));
+  const ranks = new Map(pilot.map(({ id }, i) => [id, i]));
+  const rank = (key: string) =>
+    (ranks.get(key.split('/')[0]) ?? pilot.length) * 2 + Number(key.endsWith('/back'));
   const endpoint = '/__cardlab/reviews';
   let data = $state.raw<AuditRow[]>([]),
     busy = $state(false),
@@ -21,7 +27,12 @@
   const hits = $derived(
     data.filter(
       (r) =>
-        (group === 'all' || (group === 'pilot' ? r.pilot : r.group === group)) &&
+        (group === 'all' ||
+          (group === 'pilot'
+            ? r.pilot
+            : group.startsWith('batch-')
+              ? r.batch === group.slice(6)
+              : r.group === group)) &&
         (filter === 'all' ||
           (filter === 'pending'
             ? !r.decision
@@ -34,11 +45,17 @@
     ),
   );
   const row = $derived(hits[Math.min(index, hits.length - 1)]);
+  const links = $derived(row && referenceLinks.get(row.key.split('/')[0]));
+  const remaining = $derived(
+    data.filter((r) => r.pilot && r.decision?.state !== 'accepted').length,
+  );
+  const pilotCount = $derived(data.filter((r) => r.pilot).length);
+  const lookup = new Map(Array.from(checklist(), (card) => [card.id, card]));
   const entry = $derived(
     row
-      ? (row.group === 'gallery-only' ? roomEntries([]) : Array.from(checklist())).find(
-          (c) => c.id === row.key.split('/')[0],
-        )
+      ? row.group === 'gallery-only'
+        ? roomEntries([]).find((c) => c.id === row.key.split('/')[0])
+        : lookup.get(row.key.split('/')[0])
       : undefined,
   );
   const card = $derived(entry && catalogProof(entry)),
@@ -53,7 +70,8 @@
     busy = true;
     error = '';
     try {
-      data = await request();
+      const result: AuditRow[] = await request();
+      data = result.sort((a, b) => rank(a.key) - rank(b.key));
       index = 0;
       note = '';
       show = true;
@@ -106,6 +124,15 @@
         (r) => r.decision?.state === 'fix',
       ).length}。临时模拟通过检查后仍然待补原版。复核不包含个人覆盖图。
     </p>
+    {#if pilotCount !== pilot.length * 2}
+      <p role="alert">样卡清单已变化，请运行 npm run qa:report 并刷新清单。</p>
+    {:else}
+      <p>
+        棚拍校样已确认 {pilotCount - remaining} / {pilotCount} 面 · {remaining
+          ? '样卡待确认，批次仅供预检'
+          : '样卡已确认，仍须核对光学报告与原件证据'}
+      </p>
+    {/if}
     <fieldset disabled={busy}>
       <select
         aria-label="复核系列"
@@ -115,9 +142,13 @@
           note = '';
         }}
       >
-        <option value="pilot">Cooper Flagg · 五张样卡</option><option value="all">
+        <option value="pilot">棚拍校样 · {pilot.length} 版正背面</option><option value="all">
           全部系列
-        </option>{#each groups as g}<option value={g}>
+        </option>
+        {#each ['A 基础卡', 'B 实拍特卡系列', 'C 待补特卡系列', 'D 异图', 'E 签名'] as label}
+          <option value={'batch-' + label[0]}>批次 {label}</option>
+        {/each}
+        {#each groups as g}<option value={g}>
             {g === 'gallery-only' ? '额外宣传图' : g}
           </option>{/each}
       </select>
@@ -162,6 +193,22 @@
           <div>
             <h3>{row.name} · {back ? '背面' : '正面'} · {describeSide(card, back)}</h3>
             <p>{row.key} · {row.type} · 来源 {row.origin ?? '无同版原图'}</p>
+            {#if row.goal}<strong>{row.goal}</strong>{/if}
+            {#if links}
+              <p class="references">
+                版别核对线索 · 仅供查阅，未获素材许可
+                {#each links as link}<a href={link.url} target="_blank" rel="noreferrer">
+                    {link.label} ↗
+                  </a>{/each}
+              </p>
+            {/if}
+            {#if row.press}<p>
+                参考图印刷检查 · {row.press === 'pass'
+                  ? '通过'
+                  : row.press === 'replace'
+                    ? '需要换源'
+                    : '待复核'}
+              </p>{/if}
             <p>{row.issues.join(' · ') || '未发现自动标记'}</p>
             <button onclick={() => (inspecting = true)}>放大检查与翻面</button>
             <p>请核对当前面的人物、版别、裁切、小字、反光和遮罩边缘。</p>
@@ -215,8 +262,15 @@
     align-items: center;
   }
   .sample {
+    display: grid;
+    place-items: center;
     width: 100%;
     aspect-ratio: 5/7;
+  }
+  .references a {
+    display: block;
+    color: inherit;
+    text-underline-offset: 3px;
   }
   input,
   select,

@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import pilot from './art-pilot.json' with { type: 'json' };
+import { batchOf, proofKey } from './art-batches.mjs';
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const baseline = process.argv.includes('--baseline');
 const folder = 'var/cardlab/audit';
@@ -24,13 +26,8 @@ for (const [id, r] of quality) {
   r.press = check.status;
   r.issues = [...new Set([...(r.issues ?? []), ...check.flags, ...check.blockers])];
 }
-const seed = [
-  'base:251',
-  'base-refractor:251',
-  'base-refractor-prism:251',
-  'tall-tales:TT-16',
-  'tall-tales-superfractor:TT-16',
-];
+const seed = new Map(pilot.map(({ id, goal }) => [id, goal]));
+if (seed.size !== pilot.length) throw Error('Duplicate pilot edition');
 const files = new Map();
 function digest(url) {
   if (!url) return null;
@@ -66,10 +63,22 @@ try {
     'src/lib/render/foil.frag',
     'src/lib/render/surface.ts',
     'src/lib/experience/HoloCard.svelte',
+    'src/lib/experience/StormSky.svelte',
+    'src/lib/experience/storm-sky.ts',
+    'src/lib/experience/StormReplay.svelte',
+    'src/lib/experience/replay.ts',
+    'src/lib/experience/reveal-director.ts',
+    'src/lib/experience/SeamLight.svelte',
     'src/lib/render/Optics.svelte',
     'src/lib/ui/PrintLoupe.svelte',
+    'src/lib/ui/CardInspector.svelte',
+    'src/lib/render/quality.svelte.ts',
+    'src/lib/experience/PackExperience.svelte',
+    'src/lib/experience/types.ts',
+    'scripts/gallery-display.ts',
   ];
-  const renderer = hash(views.map((p) => hash(readFileSync(p))).join(''));
+  const modules = Object.fromEntries(views.map((p) => [p, hash(readFileSync(p))]));
+  const renderer = hash(JSON.stringify(modules));
   for (const e of release.events) {
     const pool = release.groups[e.group];
     if (!pool) {
@@ -165,6 +174,11 @@ try {
         )
           issues.push('check-identity');
         const simulated = front ? !!card.derivedVisual : !!card.backSimulated;
+        const recipe = front ? materialOf(card) : null;
+        const optical = front ? proofKey(card, recipe) : undefined;
+        const sourceHash = hash(
+          JSON.stringify([origin, type, deps.map(digest), ref?.display?.sha256]),
+        );
         const fingerprint = hash(
           JSON.stringify([
             key,
@@ -178,14 +192,21 @@ try {
             ref?.glare,
             ref?.watermark,
             ref?.press,
-            front ? materialOf(card) : null,
+            optical,
             name,
             team,
           ]),
         );
         rows.push({
           key,
-          pilot: seed.includes(id),
+          pilot: seed.has(id),
+          goal: seed.get(id),
+          batch: batchOf(e.group),
+          sourceHash,
+          optical,
+          glare: ref?.glare,
+          suppressed: front ? !!card.photographedGlare : !!card.backPhotographedGlare,
+          landscape: front && !!card.width && !!card.height && card.width > card.height,
           group: e.group,
           name,
           type,
@@ -245,8 +266,8 @@ try {
   };
   if (ids.size !== 12201 || rows.length !== 24402 || summary.groups !== 26 || unlisted.length !== 2)
     throw Error(JSON.stringify(summary));
-  const proof = rows.filter((r) => seed.includes(r.key.split('/')[0]));
-  if (proof.length !== 10) throw Error('pilot set incomplete');
+  const proof = rows.filter((r) => r.pilot);
+  if (proof.length !== seed.size * 2) throw Error('pilot set incomplete');
   const { reviewed } = await vite.ssrLoadModule('/scripts/reviews.ts');
   const decisions = reviewed(rows, folder + '/reviews.jsonl');
   const galleryOnly = reviewed(supplements, folder + '/reviews.jsonl');
@@ -258,7 +279,15 @@ try {
     (r) => r.type === 'physical-card' && !r.files.some((f) => f.includes('/masters/')),
   ).length;
   Object.assign(summary, { decisions, noMaster });
-  const out = { summary, groups, renderer, files: Object.fromEntries(files), rows, supplements };
+  const out = {
+    summary,
+    groups,
+    renderer,
+    modules,
+    files: Object.fromEntries(files),
+    rows,
+    supplements,
+  };
   writeFileSync(file + '.tmp', JSON.stringify(out));
   renameSync(file + '.tmp', file);
   console.log(JSON.stringify(summary));

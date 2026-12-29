@@ -19,6 +19,9 @@ export type AuditRow = {
   simulated: boolean;
   issues: string[];
   pilot: boolean;
+  batch?: string;
+  goal?: string;
+  press?: string;
   decision?: Decision;
 };
 export function reviewed(rows: AuditRow[], path: string) {
@@ -55,7 +58,7 @@ export function reviewPlugin(): Plugin {
         if (update === stamp) return;
         const manifest = JSON.parse(readFileSync(path, 'utf8'));
         rows = [...manifest.rows, ...(manifest.supplements ?? [])].map(
-          ({ key, hash, group, name, type, origin, simulated, issues, pilot }: AuditRow) => ({
+          ({
             key,
             hash,
             group,
@@ -65,6 +68,22 @@ export function reviewPlugin(): Plugin {
             simulated,
             issues,
             pilot,
+            batch,
+            goal,
+            press,
+          }: AuditRow) => ({
+            key,
+            hash,
+            group,
+            name,
+            type,
+            origin,
+            simulated,
+            issues,
+            pilot,
+            batch,
+            goal,
+            press,
           }),
         );
         reviewed(rows, log);
