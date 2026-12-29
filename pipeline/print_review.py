@@ -56,9 +56,9 @@ def review(faces, rows, folder):
     return report
 
 
-def import_decisions(folder, changes, corner_path=None):
+def import_decisions(folder, changes, corner_path=None, *, report_path=None):
     """Merge only decisions for the exact inspected batch, all-or-nothing."""
-    report = json.loads((folder/"report.json").read_text(encoding="utf8"))
+    report = json.loads((report_path or folder/"report.json").read_text(encoding="utf8"))
     active = {r['id']+'/'+r['side']:r for r in report["faces"]}
     path = folder/"decisions.json"
     prior = json.loads(path.read_text(encoding="utf-8-sig")) if path.is_file() else {}
@@ -93,9 +93,15 @@ def import_decisions(folder, changes, corner_path=None):
 
 
 if __name__ == "__main__":
+    from argparse import ArgumentParser
     import subprocess
     import sys
     root = Path(__file__).resolve().parents[1]
-    changes = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8-sig"))
-    import_decisions(root/"var/qa/press",changes,root/"scripts/print-corners.json")
-    subprocess.run([sys.executable,str(root/"scripts/build-gallery-previews.py"),"--verify"],check=True)
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("changes", type=Path)
+    parser.add_argument("--staged", action="store_true", help="Validate against the full staged print review")
+    args = parser.parse_args()
+    changes = json.loads(args.changes.read_text(encoding="utf-8-sig"))
+    report = root/"var/cardlab/renders/all/report.json" if args.staged else None
+    import_decisions(root/"var/qa/press",changes,root/"scripts/print-corners.json",report_path=report)
+    subprocess.run([sys.executable,str(root/"scripts/build-gallery-previews.py"),"--verify","--stage-only"],check=True)

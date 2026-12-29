@@ -1,9 +1,50 @@
 """Optical checks and local print transforms. All distances are in source pixels."""
+from dataclasses import dataclass
+from hashlib import sha256
+from io import BytesIO
+import json
+from pathlib import Path
+
 import cv2 as cv
 import numpy as np
+from PIL import Image, ImageCms, ImageOps, __version__ as pillow_version
 
 cv.setNumThreads(1)
 SIZES = {"detail": (1000, 1400), "table": (600, 840), "tile": (250, 350)}
+
+
+def fingerprint(*parts):
+    return sha256(json.dumps(parts, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+RECIPE = fingerprint(sha256(Path(__file__).read_bytes()).hexdigest(),
+                     pillow_version, cv.__version__, np.__version__)
+
+
+def rgb(data):
+    """Decode exactly once, in the same orientation and colour space for every output."""
+    with Image.open(BytesIO(data)) as source:
+        image = ImageOps.exif_transpose(source)
+        if profile := image.info.get("icc_profile"):
+            try:
+                image = ImageCms.profileToProfile(
+                    image.convert("RGB"), BytesIO(profile), ImageCms.createProfile("sRGB"), outputMode="RGB"
+                )
+            except (ImageCms.PyCMSError, OSError, ValueError):
+                pass
+        return np.asarray(image.convert("RGB"))
+
+
+def source_bytes(root, row):
+    base = (root / 'static').resolve()
+    spec = row['display']
+    path = (base / spec['url'].lstrip('/')).resolve()
+    if not path.is_relative_to(base):
+        raise ValueError('Image outside static tree')
+    data = path.read_bytes()
+    if sha256(data).hexdigest() != spec['sha256']:
+        raise ValueError('Source digest mismatch ' + row['id'])
+    return data
 
 
 def size(kind, landscape):
@@ -27,12 +68,14 @@ def margins(rgb):
     return result  # top right bottom left
 
 
-def geometry(rgb, marks, extra=0):
-    h, w = rgb.shape[:2]
-    if abs(min(w,h)/max(w,h) - 5/7) > .035:
-        raise ValueError("Unexpected aspect ratio. Check source framing before rendering.")
-    if marks:
-        points = np.float32(marks["corners"]) / np.float32(marks["reference"])
+def apply_geometry(image, crop):
+    """Replay a crop on a registered colour or alpha plane, without redetecting edges."""
+    h, w = image.shape[:2]
+    if 'corners' in crop:
+        reference = np.float32(crop['reference'])
+        if reference.shape != (2,) or not np.isfinite(reference).all() or np.any(reference <= 0):
+            raise ValueError("Invalid corner reference")
+        points = np.float32(crop["corners"]) / reference
         if points.shape != (4,2) or not np.isfinite(points).all() or np.any(points < 0) or np.any(points > 1):
             raise ValueError("Invalid manual corners")
         if np.abs(points - np.float32([[0,0],[1,0],[1,1],[0,1]])).max() > .065:
@@ -42,15 +85,34 @@ def geometry(rgb, marks, extra=0):
         width = int(min(np.linalg.norm(a-b), np.linalg.norm(d-c)))
         height = int(min(np.linalg.norm(a-d), np.linalg.norm(b-c)))
         target = np.float32([[0,0],[width-1,0],[width-1,height-1],[0,height-1]])
-        corrected = cv.warpPerspective(rgb, cv.getPerspectiveTransform(p.astype('float32'), target),
-                                       (width, height), flags=cv.INTER_CUBIC, borderMode=cv.BORDER_REPLICATE)
-        return corrected, {"corners": marks["corners"], "reference": marks["reference"]}
+        return cv.warpPerspective(image, cv.getPerspectiveTransform(p.astype('float32'), target),
+                                  (width, height), flags=cv.INTER_CUBIC, borderMode=cv.BORDER_REPLICATE)
+    t,r,b,l = crop['trim']
+    if min(t,r,b,l) < 0 or t+b >= h or l+r >= w:
+        raise ValueError('Invalid crop')
+    return image[t:h-b,l:w-r]
+
+
+def geometry(rgb, marks):
+    h, w = rgb.shape[:2]
+    if abs(min(w,h)/max(w,h) - 5/7) > .035:
+        raise ValueError("Unexpected aspect ratio. Check source framing before rendering.")
+    if marks:
+        crop = {"corners": marks["corners"], "reference": marks["reference"]}
+        return apply_geometry(rgb, crop), crop
     short = min(h,w)
     # Leave a minimal bleed allowance. Keep it small even when the detected line
     # is the card's own design. The original remains available in the inspector.
-    trim = np.minimum(round(.017*short), np.maximum(round(short*.004), np.array(margins(rgb))+1) + extra).tolist()
-    t,r,b,l = trim
-    return rgb[t:h-b,l:w-r], {"trim": trim}
+    allowance = np.maximum(round(short*.004), np.array(margins(rgb))+1)
+    cap = round(.017*short)
+    crop = {"trim": np.minimum(cap, allowance).tolist()}
+    corrected = apply_geometry(rgb, crop)
+    # Retry a residual discontinuity at the rim once, always from the original.
+    extra = [n+1 if 0 < n <= min(corrected.shape[:2])*.004 else 0 for n in margins(corrected)]
+    if any(extra):
+        crop = {"trim": np.minimum(cap, allowance+extra).tolist(), "secondPass": True}
+        corrected = apply_geometry(rgb, crop)
+    return corrected, crop
 
 
 def sample(rgb, short):
@@ -136,3 +198,62 @@ def finish(rgb, strength):
     detail = cv.subtract(y,cv.GaussianBlur(y,(5,5),.93),dtype=cv.CV_16S)
     delta = np.clip(np.rint(detail.astype('float32')*strength),-8,8).astype('int16')
     return np.clip(rgb.astype('int16')+delta[:,:,None],0,255).astype('uint8')
+
+
+@dataclass
+class Prepared:
+    pixels: np.ndarray
+    source_size: tuple
+    crop: dict
+    before: dict
+    strength: float
+    glare: bool
+
+    @property
+    def short(self):
+        return min(self.pixels.shape[:2])
+
+    @property
+    def master_short(self):
+        # Interpolation is for viewing only. The audit always records the native short edge.
+        return min(3000, max(1000, self.short))
+
+    @property
+    def geometry(self):
+        return fingerprint(self.source_size, self.crop, self.pixels.shape[:2], '5:7')
+
+    def frame(self, short):
+        return finish(sample(self.pixels, short), self.strength)
+
+
+def prepare(row, data, marks):
+    if marks and (row["id"],row["side"]) != (marks["id"],marks["side"]):
+        raise ValueError("Corner identity mismatch")
+    original = rgb(data)
+    before = inspect(original)
+    cropped, crop = geometry(original, marks)
+    back = row["side"] == "back"
+    paper = back and row["id"].split(":")[0] in ("base", "base-refractor", "base-refractor-prism")
+    glare = row["glare"] == "interfering"
+    target = .56 if back else .50
+    strength = float(np.clip(.16 + 2*(target-before["acutance"]), .06, .43))
+    if min(cropped.shape[:2]) < 500 or glare:
+        strength = min(strength, .21)
+    return Prepared(balance(cropped, paper, glare), original.shape[1::-1], crop,
+                    before, strength, glare)
+
+
+def webp(frame, quality):
+    buf = BytesIO()
+    Image.fromarray(frame).save(buf, "WEBP", quality=quality, method=3)
+    return buf.getvalue()
+
+
+def decode(data, size, checksum):
+    if sha256(data).hexdigest() != checksum:
+        raise ValueError("Damaged render")
+    with Image.open(BytesIO(data)) as image:
+        if image.format != "WEBP" or image.size != size or image.mode != "RGB":
+            raise ValueError("Unexpected print geometry or encoding")
+        image.load()
+        return np.asarray(image)
